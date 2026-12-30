@@ -3,6 +3,102 @@
   "name": "Anomix's Plugins",
   "description": "Valenced plugins by Not Anomix",
   "plugins": {
+    "notanomix.dice-tray": {
+      "name": "Dice Tray",
+      "description": "Roll dice, flip coins and ask the 8-ball with ;roll ;coin ;8ball.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "GameControllerIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.dice-tray@1.0.0.zip",
+          "sha256": "438c124b94b314839f0dea71bbfcb8d68da0c8d2bfb21a2eb56dd93169ebac23",
+          "size": 1145,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.emoji-banner": {
+      "name": "Emoji Banner",
+      "description": "Turn words into big emoji letters with ;big.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ReactionIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.emoji-banner@1.0.0.zip",
+          "sha256": "ece9ca7c0f5eedf21ec5a0ca1589cd25fe1673b679e91ea9d98026b7b410d28b",
+          "size": 1107,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.fancy-letters": {
+      "name": "Fancy Letters",
+      "description": "Send ;script ;gothic ;bubble or ;wide text without Nitro.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "PencilIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.fancy-letters@1.0.0.zip",
+          "sha256": "2b3e7fddfa4e03bb9e3a5ed5215c9dbe8a524faec0fe1bfed04cb5a479e11f65",
+          "size": 1058,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.invisible-ink": {
+      "name": "Invisible Ink",
+      "description": "Hide a secret inside a normal message. Type hello {{secret}}.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "EyeSlashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.invisible-ink@1.0.0.zip",
+          "sha256": "33471996139b337df765a10f92b4937c40547b3e624d58204d75fe982ccdaff4",
+          "size": 1484,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.invite-inspector": {
       "name": "Invite Inspector",
       "description": "See a server's size, boosts and expiry from an invite without joining.",
@@ -66,6 +162,30 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.minecraft-ping@1.0.1.zip",
           "sha256": "6403dc76bfbc579a6623dfa6476267c0909af1ca25520a45121b1260ee5b4cc1",
           "size": 1690,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.progress-bars": {
+      "name": "Progress Bars",
+      "description": "Send progress bars with ;bar, ;year, ;month and ;day.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ClockIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.progress-bars@1.0.0.zip",
+          "sha256": "73049265b70958d7d9a6f5cc5cae64b228e6da5b359f149f795c53fb24920892",
+          "size": 1075,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
