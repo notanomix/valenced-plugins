@@ -1,0 +1,14 @@
+{
+	"format": 1,
+	"id": "notanomix.release-watch",
+	"name": "Release Watch",
+	"description": "Watch GitHub repositories and get an alert when a new release is out.",
+	"author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "BellIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": { "script": "index.js" }
+}

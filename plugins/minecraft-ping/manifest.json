@@ -1,0 +1,14 @@
+{
+	"format": 1,
+	"id": "notanomix.minecraft-ping",
+	"name": "Minecraft Ping",
+	"description": "Check if Minecraft servers are online and who is playing.",
+	"author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "GlobeEarthIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": { "script": "index.js" }
+}
