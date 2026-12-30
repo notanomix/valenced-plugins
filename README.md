@@ -1,4 +1,4 @@
-# Valenced plugins by notanomix
+# Valenced plugins by Not Anomix
 
 Add this repository in Valenced: **Settings > Valenced > Plugins > gear**, then paste:
 

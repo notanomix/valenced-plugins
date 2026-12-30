@@ -3,9 +3,9 @@
 	"id": "notanomix.status-radar",
 	"name": "Status Radar",
 	"description": "Shows Discord outages and warns you at startup when something is down.",
-	"author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
 	"icon": "WarningIcon",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
 		"valenced.api": { "version": ">=1 <2" },
 		"discord": { "version": "*" }

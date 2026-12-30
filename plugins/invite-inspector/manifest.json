@@ -3,9 +3,9 @@
 	"id": "notanomix.invite-inspector",
 	"name": "Invite Inspector",
 	"description": "See a server's size, boosts and expiry from an invite without joining.",
-	"author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
 	"icon": "LinkIcon",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
 		"valenced.api": { "version": ">=1 <2" },
 		"discord": { "version": "*" }
