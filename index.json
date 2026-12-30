@@ -1,0 +1,127 @@
+{
+  "format": 1,
+  "name": "notanomix Plugins",
+  "description": "Valenced plugins by notanomix",
+  "plugins": {
+    "notanomix.invite-inspector": {
+      "name": "Invite Inspector",
+      "description": "See a server's size, boosts and expiry from an invite without joining.",
+      "author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "LinkIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.invite-inspector@1.0.0.zip",
+          "sha256": "1a6071804920ff24cf9f022a3331ef7c076517f7c5f69d23ad377b1503ea842e",
+          "size": 1691,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.minecraft-ping": {
+      "name": "Minecraft Ping",
+      "description": "Check if Minecraft servers are online and who is playing.",
+      "author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "GlobeEarthIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.minecraft-ping@1.0.0.zip",
+          "sha256": "914e98b6c60ae37ff5ef88b920c31078a6fac50a23ece24d25730265f9e92a4d",
+          "size": 1684,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.release-watch": {
+      "name": "Release Watch",
+      "description": "Watch GitHub repositories and get an alert when a new release is out.",
+      "author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "BellIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.release-watch@1.0.0.zip",
+          "sha256": "dffc3e402f52534782a483aa50aa085f9b23b73890ce2298f41f80caf602b23e",
+          "size": 1882,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.status-radar": {
+      "name": "Status Radar",
+      "description": "Shows Discord outages and warns you at startup when something is down.",
+      "author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "WarningIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.status-radar@1.0.0.zip",
+          "sha256": "31b0485ae7d10e8923ebbe33c2f30da21e0fa0699505f7b3abcf8b5346434262",
+          "size": 1539,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.time-buddy": {
+      "name": "Time Buddy",
+      "description": "Friends' local time and weather, plus copyable Discord timestamps.",
+      "author": "notanomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ClockIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.time-buddy@1.0.0.zip",
+          "sha256": "bfed8fbb1569a2335a511cd04705ba34e8ce695081bad4374a4cbb67a0211c01",
+          "size": 1970,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
