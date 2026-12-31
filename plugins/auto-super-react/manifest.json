@@ -1,0 +1,14 @@
+{
+	"format": 1,
+	"id": "notanomix.auto-super-react",
+	"name": "Auto Super React",
+	"description": "With Nitro, every reaction you add is sent as a Super Reaction.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "ReactionIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": { "script": "index.js" }
+}
