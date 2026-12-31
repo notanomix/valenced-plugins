@@ -3,6 +3,30 @@
   "name": "Anomix's Plugins",
   "description": "Valenced plugins by Not Anomix",
   "plugins": {
+    "notanomix.auto-super-react": {
+      "name": "Auto Super React",
+      "description": "With Nitro, every reaction you add is sent as a Super Reaction.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ReactionIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.auto-super-react@1.0.0.zip",
+          "sha256": "97a4fffab06081021efdcbcdf8049f222a0eb963618d98441bc0b0e9062c4383",
+          "size": 888,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.dice-tray": {
       "name": "Dice Tray",
       "description": "Roll dice, flip coins and ask the 8-ball with ;roll ;coin ;8ball.",
