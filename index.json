@@ -1,0 +1,248 @@
+{
+  "format": 1,
+  "name": "Anomix's Plugins",
+  "description": "Valenced plugins by Not Anomix",
+  "plugins": {
+    "notanomix.dice-tray": {
+      "name": "Dice Tray",
+      "description": "Roll dice, flip coins and ask the 8-ball with ;roll ;coin ;8ball.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "GameControllerIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.dice-tray@1.0.0.zip",
+          "sha256": "2e7d8f386038e88ddccb7ee08b3f863c71b76ca3b90a223279ed05efc1eb85b4",
+          "size": 1158,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.emoji-banner": {
+      "name": "Emoji Banner",
+      "description": "Turn words into big emoji letters with ;big.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ReactionIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.emoji-banner@1.0.0.zip",
+          "sha256": "b63c094ec774648d42fe29cab0499d29a44fc1f964bd30e51e302913a3269851",
+          "size": 1001,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.fancy-letters": {
+      "name": "Fancy Letters",
+      "description": "Send ;script ;gothic ;bubble or ;wide text without Nitro.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "PencilIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.fancy-letters@1.0.0.zip",
+          "sha256": "13a71998d8a4cc9726105558e8f42d7e3f3812a8d5880f8434f854fb1f093099",
+          "size": 1082,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.invisible-ink": {
+      "name": "Invisible Ink",
+      "description": "Hide a secret inside a normal message. Type hello {{secret}}.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "EyeSlashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.invisible-ink@1.0.0.zip",
+          "sha256": "9f6c52aac989afd65d476e049122a9635e8c54ed324774ea2b0dcbe5e35f7258",
+          "size": 1599,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.morse-code": {
+      "name": "Morse Code",
+      "description": "Send Morse with ;morse, or decode it with ;unmorse.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "VoiceNormalIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.morse-code@1.0.0.zip",
+          "sha256": "80357a7f4f10d1a0d640a710e3c2292973ab4e1f788a71f6ce38490fb246cd2c",
+          "size": 1073,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.progress-bars": {
+      "name": "Progress Bars",
+      "description": "Send progress bars with ;bar, ;year, ;month and ;day.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ClockIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.progress-bars@1.0.0.zip",
+          "sha256": "fa32be709398f4a195a074573b1f01d3701f762f004791a2042938ff43cf4317",
+          "size": 1102,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.release-watch": {
+      "name": "Release Watch",
+      "description": "Watch GitHub repositories and get an alert when a new release is out.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "BellIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.release-watch@1.0.0.zip",
+          "sha256": "21a158ae11a3626e99237af31a75ff82957da242bf545239bd64d1dd3bbfba29",
+          "size": 1984,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.status-radar": {
+      "name": "Status Radar",
+      "description": "Shows Discord outages and warns you at startup when something is down.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "WarningIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.status-radar@1.0.0.zip",
+          "sha256": "1d3a08eff258b2f2e272207464d42103f36a3250e66ec0005304bd4846a41b3d",
+          "size": 1595,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.table-maker": {
+      "name": "Table Maker",
+      "description": "Send an aligned table: ;table, then one row per line with | between cells.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "ListViewIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.table-maker@1.0.0.zip",
+          "sha256": "199e0ce68624a14cb2896dddf56d5b69d3e5af3e3e40de0556660b97bc5f2d75",
+          "size": 1021,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.team-splitter": {
+      "name": "Team Splitter",
+      "description": "Split names into random teams with ;teams 2 Ann, Ben, Cara, Dev.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "GroupIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.team-splitter@1.0.0.zip",
+          "sha256": "c6b4de843c47106ee756bb803e515dc9d19dd1e65eb12835e9781ec51b87cc5c",
+          "size": 1004,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  },
+  "icon": "SparklesIcon"
+}
