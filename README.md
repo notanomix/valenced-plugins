@@ -25,3 +25,4 @@ https://notanomix.github.io/valenced-plugins/index.json
 | Status Radar | Shows Discord outages and warns you at startup when something is down. | [Source](plugins/status-radar/js) |
 | Table Maker | Send an aligned table: ;table, then one row per line with \| between cells. | [Source](plugins/table-maker/js) |
 | Team Splitter | Split names into random teams with ;teams 2 Ann, Ben, Cara, Dev. | [Source](plugins/team-splitter/js) |
+| Message Logger+ | Keep deleted and edited messages in chat, with a Dismiss button. Based on Message Logger by PalmDevs and hieuxyz. | [Source](plugins/message-logger-plus/js) |

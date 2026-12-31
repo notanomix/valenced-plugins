@@ -1,0 +1,18 @@
+{
+	"format": 1,
+	"id": "notanomix.message-logger-plus",
+	"name": "Message Logger+",
+	"description": "Keep deleted and edited messages in chat, with a Dismiss button.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"contributors": [
+		"Palm <629368283354628116> (https://github.com/PalmDevs \"GitHub\")",
+		"hieuxyz <994819569795485747> (https://github.com/hieuxyz00 \"GitHub\")"
+	],
+	"icon": "ChatXIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": ">=358.15" }
+	},
+	"dist": { "script": "index.js" }
+}
