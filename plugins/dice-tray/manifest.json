@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"id": "notanomix.dice-tray",
+	"name": "Dice Tray",
+	"description": "Roll dice, flip coins and ask the 8-ball with ;roll ;coin ;8ball.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "GameControllerIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

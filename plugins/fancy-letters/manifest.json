@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"id": "notanomix.fancy-letters",
+	"name": "Fancy Letters",
+	"description": "Send ;script ;gothic ;bubble or ;wide text without Nitro.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "PencilIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

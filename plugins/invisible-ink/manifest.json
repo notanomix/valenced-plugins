@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"id": "notanomix.invisible-ink",
+	"name": "Invisible Ink",
+	"description": "Hide a secret inside a normal message. Type hello {{secret}}.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "EyeSlashIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

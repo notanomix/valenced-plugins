@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"id": "notanomix.table-maker",
+	"name": "Table Maker",
+	"description": "Send an aligned table: ;table, then one row per line with | between cells.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "ListViewIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
