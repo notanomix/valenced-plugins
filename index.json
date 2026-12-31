@@ -99,6 +99,34 @@
         }
       }
     },
+    "notanomix.message-logger-plus": {
+      "name": "Message Logger+",
+      "description": "Keep deleted and edited messages in chat, with a Dismiss button.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "contributors": [
+        "Palm <629368283354628116> (https://github.com/PalmDevs \"GitHub\")",
+        "hieuxyz <994819569795485747> (https://github.com/hieuxyz00 \"GitHub\")"
+      ],
+      "icon": "ChatXIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.message-logger-plus@1.0.0.zip",
+          "sha256": "50e1d77e38817e04b142ef03df31765afef983fb801a75af8cf1a59abe54aefa",
+          "size": 2404,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=358.15"
+            }
+          }
+        }
+      }
+    },
     "notanomix.morse-code": {
       "name": "Morse Code",
       "description": "Send Morse with ;morse, or decode it with ;unmorse.",
