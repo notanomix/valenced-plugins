@@ -17,18 +17,6 @@ let nextAt = 0
 let lastError = ''
 let askReload = () => {}
 
-// Super Reactions you sent, so only their animations are hidden
-const mine = new Set<string>()
-const keyOf = (messageId: string, emoji: any) => `${messageId}:${emoji?.id ?? emoji?.name}`
-
-function isMine({ channelId, messageId, emoji, userId }: any) {
-	if (userId) return userId === (Stores.UserStore as any).getCurrentUser()?.id
-	if (mine.has(keyOf(messageId, emoji))) return true
-	// Sent before the last reload
-	const reactions = (Stores.MessageStore as any).getMessage(channelId, messageId)?.reactions
-	return Boolean(reactions?.some((r: any) => r.me_burst && keyOf(messageId, r.emoji) === keyOf(messageId, emoji)))
-}
-
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 // premiumType: 1 Nitro Classic, 2 Nitro, 3 Nitro Basic. All have unlimited Super Reactions.
@@ -64,19 +52,16 @@ export default plugin<{ jsonStorage: Settings }>({
 		if (plugin.startedLate) askReload()
 
 		cleanup(
-			// Returning nothing stops the event, so the animation never plays
-			onFluxEventDispatched<any>('BURST_REACTION_EFFECT_PLAY', (payload: any) =>
-				(jsonStorage.cache as Settings | undefined)?.hideAnimations && isMine(payload) ? (undefined as any) : payload,
+			// The full screen animation, sent only for your own Super Reactions.
+			// Returning nothing stops the event, so it never opens.
+			onFluxEventDispatched<any>('BURST_REACTION_EFFECT_SEND', (payload: any) =>
+				(jsonStorage.cache as Settings | undefined)?.hideAnimations ? (undefined as any) : payload,
 			),
 			getModules(withProps('addReaction', 'getReactors'), (actions: any) => {
 				cleanup(
 					// addReaction(channelId, messageId, emoji, location, options)
 					instead(actions, 'addReaction', function (this: any, args: any[], original: any) {
-						// Super Reactions you pick by hand count as yours too
-						if (args[4]?.burst) mine.add(keyOf(args[1], args[2]))
 						if (args[4]?.burst || !hasNitro()) return original.apply(this, args)
-						mine.add(keyOf(args[1], args[2]))
-
 						const boosted = [args[0], args[1], args[2], args[3], { ...args[4], burst: true }]
 						const now = Date.now()
 						const delay = Math.max(0, nextAt - now)

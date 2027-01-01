@@ -5,7 +5,7 @@
 	"description": "With Nitro, every reaction you add is sent as a Super Reaction, with an option to hide your own animations.",
 	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
 	"icon": "ReactionIcon",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
