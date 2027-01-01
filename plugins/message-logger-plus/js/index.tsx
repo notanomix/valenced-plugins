@@ -25,6 +25,7 @@ interface Log {
 }
 
 const EphemeralFlag = 1 << 6
+let askReload = () => {}
 const logs = new Map<string, Log>()
 // Messages whose row must be drawn again
 const changed = new Set<string>()
@@ -185,7 +186,8 @@ export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: Defaults },
 	start({ cleanup, jsonStorage, plugin }) {
 		// Enabled while Discord is running: ask for a restart so every chat picks it up
-		if (plugin.startedLate) plugin.requireReload()
+		askReload = () => plugin.requireReload()
+		if (plugin.startedLate) askReload()
 		const settings = (): Settings => ({ ...Defaults, ...(jsonStorage.cache as Partial<Settings> | undefined) })
 
 		cleanup(
@@ -211,10 +213,14 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	stop({ plugin }) {
 		// Clears the kept messages from the chat
+		askReload = () => {}
 		plugin.requireReload()
 	},
 	SettingsComponent({ api }) {
 		const stored = api.jsonStorage.use() as Partial<Settings> | undefined
-		return <Toggles values={{ ...Defaults, ...stored }} set={patch => api.jsonStorage.set(patch)} />
+		return <Toggles values={{ ...Defaults, ...stored }} set={async patch => {
+					await api.jsonStorage.set(patch)
+					askReload()
+				}} />
 	},
 })

@@ -9,10 +9,16 @@
 		"hieuxyz <994819569795485747> (https://github.com/hieuxyz00 \"GitHub\")"
 	],
 	"icon": "ChatXIcon",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
-		"valenced.api": { "version": ">=1 <2" },
-		"discord": { "version": ">=358.15" }
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": ">=358.15"
+		}
 	},
-	"dist": { "script": "index.js" }
+	"dist": {
+		"script": "index.js"
+	}
 }
