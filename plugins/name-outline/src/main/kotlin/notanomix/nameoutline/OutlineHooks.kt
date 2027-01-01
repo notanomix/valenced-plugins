@@ -22,7 +22,7 @@ private const val MESSAGE = "com.discord.chat.bridge.Message"
 private const val DIRECTIONS = 8
 
 internal class OutlineHooks(dexFinder: DexFinder) {
-    // message id -> the color of its author's name, only for colored names
+    // message id -> the color of its author's name, only for names to outline
     private val colors = HashMap<String, Int>()
 
     // Main thread only: name views to outline, with the name's color
@@ -86,12 +86,10 @@ internal class OutlineHooks(dexFinder: DexFinder) {
 
         val color = synchronized(colors) { colors[messageId] }
         if (color != null && name.visibility == View.VISIBLE) {
-            // Lets the outline show past the edge of the name
-            (name.parent as? ViewGroup)?.clipChildren = false
             names[name] = color
             name.invalidate()
         } else if (names.remove(name) != null) {
-            // Rows are reused, so a view can move to a name without a color
+            // Rows are reused, so a view can move to a name without an outline
             name.invalidate()
         }
     }

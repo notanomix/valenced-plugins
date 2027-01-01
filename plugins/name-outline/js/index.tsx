@@ -12,9 +12,10 @@ interface Settings {
 	width: keyof typeof Widths
 	color: 'auto' | 'black' | 'white' | 'custom'
 	custom: string
+	all: boolean
 }
 
-const Defaults: Settings = { width: 'thin', color: 'auto', custom: '#000000' }
+const Defaults: Settings = { width: 'thin', color: 'auto', custom: '#000000', all: false }
 const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value)
 
 let askReload = () => {}
@@ -46,8 +47,12 @@ export default plugin<{ jsonStorage: Settings }>({
 						const message = row?.type === 1 ? row.message : undefined
 						if (!message?.id) return row
 						try {
-							// Only names that are actually shown in a role color
-							const color = message.shouldShowRoleOnName && typeof message.roleColor === 'number' ? message.roleColor : 0
+							const all = (jsonStorage.cache as Partial<Settings> | undefined)?.all === true
+							// A role color, but only when the name is actually shown in it
+							const role = message.shouldShowRoleOnName && typeof message.roleColor === 'number' ? message.roleColor : 0
+							// With all names on, DMs and plain names use their normal color (white if unknown)
+							const plain = typeof message.usernameColor === 'number' ? message.usernameColor : -1
+							const color = role || (all ? plain || -1 : 0)
 							if ((sent.get(message.id) ?? 0) !== color) {
 								putNameColor(message.id, color)
 								sent.set(message.id, color)
@@ -66,7 +71,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		plugin.requireReload()
 	},
 	SettingsComponent({ api }) {
-		const { TableRadioGroup, TableRadioRow, TextInput, Stack } = Design
+		const { TableRadioGroup, TableRadioRow, TableRowGroup, TableSwitchRow, TextInput, Stack } = Design
 		const stored = api.jsonStorage.use() as Partial<Settings> | undefined
 		const values = { ...Defaults, ...stored }
 		const [invalid, setInvalid] = useState(false)
@@ -78,6 +83,18 @@ export default plugin<{ jsonStorage: Settings }>({
 		return (
 			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }} keyboardShouldPersistTaps="handled">
 				<Stack spacing={24}>
+					<TableRowGroup title="Names">
+						<TableSwitchRow
+							label="Outline all names"
+							subLabel="Also names without a color, and in DMs"
+							value={values.all}
+							onValueChange={async (all: boolean) => {
+								await set({ all })
+								// Messages already on screen need a restart to change
+								askReload()
+							}}
+						/>
+					</TableRowGroup>
 					<TableRadioGroup title="Thickness" defaultValue={values.width} onChange={(width: Settings['width']) => set({ width })}>
 						<TableRadioRow label="Thin" value="thin" />
 						<TableRadioRow label="Medium" value="medium" />
