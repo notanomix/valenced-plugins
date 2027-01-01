@@ -5,17 +5,30 @@
   "plugins": {
     "notanomix.auto-super-react": {
       "name": "Auto Super React",
-      "description": "With Nitro, every reaction you add is sent as a Super Reaction.",
+      "description": "With Nitro, every reaction you add is sent as a Super Reaction, with an option to hide your own animations.",
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "ReactionIcon",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.auto-super-react@1.0.0.zip",
           "sha256": "97a4fffab06081021efdcbcdf8049f222a0eb963618d98441bc0b0e9062c4383",
           "size": 888,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.auto-super-react@1.0.1.zip",
+          "sha256": "57b90cf40851be17a7d79a3ec6283b34bcdf248f7e42a93de568645dfcafec5f",
+          "size": 1631,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -133,13 +146,26 @@
       ],
       "icon": "ChatXIcon",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.message-logger-plus@1.0.0.zip",
           "sha256": "50e1d77e38817e04b142ef03df31765afef983fb801a75af8cf1a59abe54aefa",
           "size": 2404,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=358.15"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.message-logger-plus@1.0.1.zip",
+          "sha256": "fdb01fc81d6f06351a85770d36c7536b4baf192612e5ef5641ae41ab39d653c0",
+          "size": 2417,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
