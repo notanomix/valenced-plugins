@@ -9,7 +9,7 @@
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "ReactionIcon",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -29,6 +29,19 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.auto-super-react@1.0.1.zip",
           "sha256": "57b90cf40851be17a7d79a3ec6283b34bcdf248f7e42a93de568645dfcafec5f",
           "size": 1631,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.auto-super-react@1.0.2.zip",
+          "sha256": "1de094a14a7cba613190774be11fd0a376c6224776f9ed9f4661b31ee96493fe",
+          "size": 1475,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
