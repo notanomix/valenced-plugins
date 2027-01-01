@@ -27,3 +27,4 @@ https://notanomix.github.io/valenced-plugins/index.json
 | Team Splitter | Split names into random teams with ;teams 2 Ann, Ben, Cara, Dev. | [Source](plugins/team-splitter/js) |
 | Message Logger+ | Keep deleted and edited messages in chat, with a Dismiss button. | [Source](plugins/message-logger-plus/js) |
 | Auto Super React | With Nitro, every reaction you add is sent as a Super Reaction. | [Source](plugins/auto-super-react/js) |
+| Questly | Browse Discord quests, track progress, and auto-complete supported quests safely using an isolated web session. | [Source](plugins/questly/js) |
