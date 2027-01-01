@@ -238,6 +238,34 @@
         }
       }
     },
+    "notanomix.questly": {
+      "name": "Questly",
+      "description": "Browse Discord quests, track progress, and auto-complete supported quests safely using an isolated web session.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "contributors": [
+        "Wolfie <347096063569559553> (https://wolfies.org/ \"Website\") (https://github.com/Wolfkid200444 \"GitHub\")",
+        "dxckie <772390964471791630> (https://github.com/dxckie-cell \"GitHub\")"
+      ],
+      "icon": "QuestsIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.questly@1.0.0.zip",
+          "sha256": "182bb4bc08ac3fd1332deb56e0c6c92dab2933e5fc9d33678bd7486c027b04e5",
+          "size": 15668,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.release-watch": {
       "name": "Release Watch",
       "description": "Watch GitHub repositories and get an alert when a new release is out.",
