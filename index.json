@@ -214,6 +214,30 @@
         }
       }
     },
+    "notanomix.name-outline": {
+      "name": "Name Outline",
+      "description": "Adds an outline to colored names in chat, with your own thickness and color.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "EyeIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.name-outline@1.0.0.zip",
+          "sha256": "6c235594dc2e12128cb851da8178be119edca34cd13d86233bab6eeeff6f8824",
+          "size": 11026,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=352.2"
+            }
+          }
+        }
+      }
+    },
     "notanomix.progress-bars": {
       "name": "Progress Bars",
       "description": "Send progress bars with ;bar, ;year, ;month and ;day.",
