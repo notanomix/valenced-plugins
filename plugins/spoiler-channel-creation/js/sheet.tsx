@@ -1,9 +1,11 @@
+import { getAssetIdByName } from '@valenced/assets'
+import { SheetHeader, TableRowAssetIcon } from '@valenced/components'
 import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { React } from '@valenced/react'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { ScrollView, View } from 'react-native'
 import {
-	CHANNEL_TYPES,
 	createGuildChannel,
 	FLAG_HIDE_MEDIA_DOWNLOAD,
 	FLAG_IS_SPOILER_CHANNEL,
@@ -14,6 +16,7 @@ import {
 	patchChannel,
 	showToast,
 	SPOILER_SUPPORTED_TYPES,
+	VIEW_CHANNEL_BIT_STR,
 } from './api'
 
 export const SPOILER_SHEET_KEY = 'spoiler-channel-creation-sheet'
@@ -23,6 +26,74 @@ export interface SpoilerSheetProps {
 	channelId?: string
 	initialParentId?: string | null
 	initialTab?: 'create' | 'edit'
+}
+
+const NATIVE_CHANNEL_TYPES = [
+	{
+		value: '0',
+		type: 0,
+		label: 'Text',
+		subLabel: 'Post images, GIFs, stickers, opinions, and puns',
+		icons: ['TextIcon', 'ChannelListIcon', 'ChatIcon', 'HashtagIcon'],
+	},
+	{
+		value: '2',
+		type: 2,
+		label: 'Voice',
+		subLabel: 'Hang out together with voice, video, and screen share',
+		icons: ['VoiceNormalIcon', 'SpeakerIcon', 'VolumeUpIcon'],
+	},
+	{
+		value: '15',
+		type: 15,
+		label: 'Forum',
+		subLabel: 'Create a space for organized discussions',
+		icons: ['ForumIcon', 'ChatIcon', 'ListViewIcon'],
+	},
+	{
+		value: '5',
+		type: 5,
+		label: 'Announcement',
+		subLabel: 'Important updates for people in and out of the server',
+		icons: ['AnnouncementsIcon', 'MegaphoneIcon', 'BellIcon'],
+	},
+	{
+		value: '16',
+		type: 16,
+		label: 'Media',
+		subLabel: 'Share images, videos, and files in posts',
+		icons: ['ImageIcon', 'GalleryIcon', 'MediaChannelIcon', 'AttachmentIcon'],
+	},
+] as const
+
+export function renderNativeIcon(names: readonly string[]): any {
+	for (const name of names) {
+		try {
+			const Comp = lookupGeneratedIconComponent(name)
+			if (Comp) {
+				if (TableRowAssetIcon) {
+					return <TableRowAssetIcon IconComponent={Comp} />
+				}
+				const Icon = (Design as any)?.TableRow?.Icon ?? (Design as any)?.ActionSheetRow?.Icon
+				if (Icon) return <Icon source={Comp} />
+			}
+		} catch {
+			// Try asset ID fallback
+		}
+		try {
+			const id = getAssetIdByName(name)
+			if (id) {
+				if (TableRowAssetIcon) {
+					return <TableRowAssetIcon name={name} />
+				}
+				const Icon = (Design as any)?.TableRow?.Icon ?? (Design as any)?.ActionSheetRow?.Icon
+				if (Icon) return <Icon source={id} />
+			}
+		} catch {
+			// Continue to next candidate name
+		}
+	}
+	return undefined
 }
 
 export function SpoilerChannelSheet({
@@ -49,6 +120,7 @@ export function SpoilerChannelSheet({
 	const [name, setName] = React.useState('')
 	const [typeValue, setTypeValue] = React.useState<string>('0')
 	const [markSpoiler, setMarkSpoiler] = React.useState<boolean>(true)
+	const [isPrivate, setIsPrivate] = React.useState<boolean>(false)
 	const [hideDownload, setHideDownload] = React.useState<boolean>(false)
 	const [nsfw, setNsfw] = React.useState<boolean>(false)
 	const [showCategories, setShowCategories] = React.useState<boolean>(false)
@@ -82,6 +154,7 @@ export function SpoilerChannelSheet({
 
 	const isSpoiler = hasFlag(channel, FLAG_IS_SPOILER_CHANNEL)
 	const isHideDownload = hasFlag(channel, FLAG_HIDE_MEDIA_DOWNLOAD)
+	const isChannelNsfw = Boolean(channel?.nsfw)
 	const canSpoilerExisting = channel && SPOILER_SUPPORTED_TYPES.has(Number(channel.type))
 	const isMediaExisting = channel && Number(channel.type) === 16
 	const canSwitchTextAnnouncement =
@@ -99,6 +172,22 @@ export function SpoilerChannelSheet({
 			showToast(`${label} ${enabled ? 'enabled' : 'disabled'}`, 'success')
 		} else {
 			showToast(res.error ?? `Failed to update ${label}`, 'critical')
+		}
+	}
+
+	const handleToggleExistingNsfw = async (enabled: boolean) => {
+		if (!channel || busy) return
+		setBusy(true)
+		const res = await patchChannel(channel.id, { nsfw: enabled })
+		setBusy(false)
+		if (res.ok) {
+			setChannel(res.channel ?? { ...channel, nsfw: enabled })
+			showToast(
+				enabled ? 'Age-Restricted Channel enabled' : 'Age-Restricted Channel disabled',
+				'success',
+			)
+		} else {
+			showToast(res.error ?? 'Failed to update Age-Restricted setting', 'critical')
 		}
 	}
 
@@ -133,13 +222,25 @@ export function SpoilerChannelSheet({
 			flags |= FLAG_HIDE_MEDIA_DOWNLOAD
 		}
 
-		const res = await createGuildChannel(guildId, {
+		const payload: any = {
 			name: formatted,
 			type: selectedTypeNum,
 			parent_id: parentId || null,
 			flags,
 			nsfw,
-		})
+		}
+
+		if (isPrivate) {
+			payload.permission_overwrites = [
+				{
+					id: guildId,
+					type: 0,
+					deny: VIEW_CHANNEL_BIT_STR,
+				},
+			]
+		}
+
+		const res = await createGuildChannel(guildId, payload)
 		setBusy(false)
 
 		if (res.ok) {
@@ -153,13 +254,29 @@ export function SpoilerChannelSheet({
 	const title =
 		mode === 'edit' && channel?.name ? `#${channel.name}` : 'Create Spoiler Channel'
 
+	const header =
+		mode === 'create' && SheetHeader ? (
+			<SheetHeader
+				title={title}
+				action={
+					<Button
+						text={busy ? 'Creating...' : 'Create'}
+						size="sm"
+						variant="primary"
+						disabled={busy || !name.trim()}
+						onPress={handleCreate}
+					/>
+				}
+			/>
+		) : BottomSheetTitleHeader ? (
+			<BottomSheetTitleHeader title={title} />
+		) : (
+			<Text variant="heading-lg/semibold">{title}</Text>
+		)
+
 	const content = (
 		<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 16 }}>
-			{BottomSheetTitleHeader ? (
-				<BottomSheetTitleHeader title={title} />
-			) : (
-				<Text variant="heading-lg/semibold">{title}</Text>
-			)}
+			{header}
 
 			{hasExistingEditable && (
 				<Stack direction="horizontal" spacing={8}>
@@ -188,7 +305,8 @@ export function SpoilerChannelSheet({
 						{canSpoilerExisting && (
 							<TableSwitchRow
 								label="Spoiler Channel"
-								subLabel="Hides channel content behind a spoiler notice until members opt in"
+								subLabel="Hides channel content behind a spoiler gate until members opt in"
+								icon={renderNativeIcon(['EyeSlashIcon', 'EyeIcon'])}
 								value={isSpoiler}
 								disabled={busy}
 								onValueChange={(v: boolean) =>
@@ -196,10 +314,19 @@ export function SpoilerChannelSheet({
 								}
 							/>
 						)}
+						<TableSwitchRow
+							label="Age-Restricted Channel"
+							subLabel="Users must confirm they are of legal age to view content"
+							icon={renderNativeIcon(['WarningIcon', 'CircleWarningIcon'])}
+							value={isChannelNsfw}
+							disabled={busy}
+							onValueChange={(v: boolean) => handleToggleExistingNsfw(v)}
+						/>
 						{isMediaExisting && (
 							<TableSwitchRow
 								label="Hide Media Download Options"
 								subLabel="Hides embedded media download buttons in this Media channel"
+								icon={renderNativeIcon(['ImageIcon', 'GalleryIcon'])}
 								value={isHideDownload}
 								disabled={busy}
 								onValueChange={(v: boolean) =>
@@ -215,15 +342,13 @@ export function SpoilerChannelSheet({
 
 					{canSwitchTextAnnouncement && (
 						<TableRowGroup title="Channel Type">
-							<TableRow
-								label={
-									Number(channel.type) === 0
-										? 'Change to Announcement Channel'
-										: 'Change to Text Channel'
-								}
-								subLabel="Requires Community enabled in this server"
+							<TableSwitchRow
+								label="Announcement Channel"
+								subLabel="Users can follow this channel in their own servers"
+								icon={renderNativeIcon(['AnnouncementsIcon', 'MegaphoneIcon', 'BellIcon'])}
+								value={Number(channel.type) === 5}
 								disabled={busy}
-								onPress={() => handleSwitchType(Number(channel.type) === 0 ? 5 : 0)}
+								onValueChange={(v: boolean) => handleSwitchType(v ? 5 : 0)}
 							/>
 						</TableRowGroup>
 					)}
@@ -247,22 +372,24 @@ export function SpoilerChannelSheet({
 							value={typeValue}
 							onChange={(v: string) => setTypeValue(String(v))}
 						>
-							{CHANNEL_TYPES.map(item => (
+							{NATIVE_CHANNEL_TYPES.map(item => (
 								<TableRadioRow
 									key={item.value}
 									label={item.label}
 									subLabel={item.subLabel}
+									icon={renderNativeIcon(item.icons)}
 									value={item.value}
 								/>
 							))}
 						</TableRadioGroup>
 					) : (
 						<TableRowGroup title="Channel Type">
-							{CHANNEL_TYPES.map(item => (
+							{NATIVE_CHANNEL_TYPES.map(item => (
 								<TableRow
 									key={item.value}
 									label={item.label}
 									subLabel={item.subLabel}
+									icon={renderNativeIcon(item.icons)}
 									trailing={
 										typeValue === item.value ? (
 											<Text variant="text-sm/semibold">Selected</Text>
@@ -277,15 +404,25 @@ export function SpoilerChannelSheet({
 					<TableRowGroup title="Channel Options">
 						<TableSwitchRow
 							label="Spoiler Channel"
-							subLabel="Hides channel content behind a spoiler notice until members opt in"
+							subLabel="Hides channel content behind a spoiler gate until members opt in"
+							icon={renderNativeIcon(['EyeSlashIcon', 'EyeIcon'])}
 							value={markSpoiler}
 							disabled={busy}
 							onValueChange={(v: boolean) => setMarkSpoiler(v)}
+						/>
+						<TableSwitchRow
+							label="Private Channel"
+							subLabel="Only select members and roles will be able to view this channel"
+							icon={renderNativeIcon(['LockIcon', 'LockClosedIcon'])}
+							value={isPrivate}
+							disabled={busy}
+							onValueChange={(v: boolean) => setIsPrivate(v)}
 						/>
 						{selectedTypeNum === 16 && (
 							<TableSwitchRow
 								label="Hide Media Download Options"
 								subLabel="Hides embedded media download buttons in this Media channel"
+								icon={renderNativeIcon(['ImageIcon', 'GalleryIcon'])}
 								value={hideDownload}
 								disabled={busy}
 								onValueChange={(v: boolean) => setHideDownload(v)}
@@ -293,7 +430,8 @@ export function SpoilerChannelSheet({
 						)}
 						<TableSwitchRow
 							label="Age-Restricted Channel"
-							subLabel="Users must confirm they are of over legal age to view content"
+							subLabel="Users must confirm they are of legal age to view content"
+							icon={renderNativeIcon(['WarningIcon', 'CircleWarningIcon'])}
 							value={nsfw}
 							disabled={busy}
 							onValueChange={(v: boolean) => setNsfw(v)}
@@ -302,6 +440,7 @@ export function SpoilerChannelSheet({
 							<TableRow
 								label="Category"
 								subLabel={selectedCategoryName}
+								icon={renderNativeIcon(['FolderIcon', 'ListViewIcon'])}
 								onPress={() => setShowCategories(s => !s)}
 							/>
 						)}
@@ -324,7 +463,7 @@ export function SpoilerChannelSheet({
 					)}
 
 					<Button
-						text={busy ? 'Creating...' : 'Create'}
+						text={busy ? 'Creating...' : 'Create Spoiler Channel'}
 						variant="primary"
 						disabled={busy || !name.trim()}
 						onPress={handleCreate}

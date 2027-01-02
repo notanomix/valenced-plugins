@@ -3,43 +3,11 @@ import { Dispatcher } from '@valenced/discord/common/flux'
 import { Stores } from '@valenced/discord/flux'
 
 export const MANAGE_CHANNELS_BIT = 1n << 4n
+export const VIEW_CHANNEL_BIT_STR = '1024'
 export const FLAG_HIDE_MEDIA_DOWNLOAD = 1 << 15
 export const FLAG_IS_SPOILER_CHANNEL = 1 << 21
 
 export const SPOILER_SUPPORTED_TYPES = new Set([0, 2, 5, 15, 16])
-
-export const CHANNEL_TYPES = [
-	{
-		value: '0',
-		type: 0,
-		label: 'Text',
-		subLabel: 'Send messages, images, GIFs, emoji, opinions, and puns',
-	},
-	{
-		value: '2',
-		type: 2,
-		label: 'Voice',
-		subLabel: 'Hang out together with voice, video, and screen share',
-	},
-	{
-		value: '5',
-		type: 5,
-		label: 'Announcement',
-		subLabel: 'Post updates for servers following this channel',
-	},
-	{
-		value: '15',
-		type: 15,
-		label: 'Forum',
-		subLabel: 'Create organized spaces for discussions',
-	},
-	{
-		value: '16',
-		type: 16,
-		label: 'Media',
-		subLabel: 'Share images, videos, and files in posts',
-	},
-] as const
 
 export function showToast(text: string, variant: 'default' | 'success' | 'critical' = 'default') {
 	try {
@@ -72,19 +40,56 @@ export function getGuild(guildId: string): any {
 	}
 }
 
-export function canManageChannels(target: any): boolean {
-	if (!target) return false
+export function getSelectedGuildId(): string | undefined {
+	try {
+		const id = (Stores as any).SelectedGuildStore?.getGuildId?.()
+		return id ? String(id) : undefined
+	} catch {
+		return undefined
+	}
+}
+
+export function isGuildOwner(guild: any): boolean {
+	if (!guild?.ownerId) return false
+	try {
+		const me = (Stores as any).UserStore?.getCurrentUser?.()
+		return Boolean(me?.id && String(me.id) === String(guild.ownerId))
+	} catch {
+		return false
+	}
+}
+
+export function canManageChannels(target: any, guildFallback?: any): boolean {
+	const guild =
+		guildFallback ??
+		(target?.guild_id ? getGuild(String(target.guild_id)) : target?.ownerId ? target : undefined)
+
+	if (guild && isGuildOwner(guild)) return true
+
 	const permStore = (Stores as any).PermissionStore
 	if (typeof permStore?.can !== 'function') return false
-	try {
-		return Boolean(permStore.can(MANAGE_CHANNELS_BIT, target))
-	} catch {
+
+	const candidates: any[] = []
+	if (target?.id && target?.guild_id) {
+		const realChannel = getChannel(String(target.id))
+		if (realChannel) candidates.push(realChannel)
+	}
+	if (target) candidates.push(target)
+	if (guild && guild !== target) candidates.push(guild)
+
+	for (const candidate of candidates) {
 		try {
-			return Boolean(permStore.can(Number(MANAGE_CHANNELS_BIT), target))
+			if (permStore.can(MANAGE_CHANNELS_BIT, candidate)) return true
 		} catch {
-			return false
+			try {
+				if (permStore.can(Number(MANAGE_CHANNELS_BIT), candidate)) return true
+			} catch {
+				// Try next candidate
+			}
 		}
 	}
+
+	return false
 }
 
 export function hasFlag(channel: any, flag: number): boolean {
@@ -189,6 +194,7 @@ export async function createGuildChannel(
 		parent_id?: string | null
 		flags?: number
 		nsfw?: boolean
+		permission_overwrites?: Array<{ id: string; type: number; allow?: string; deny?: string }>
 	},
 ): Promise<{ ok: boolean; channel?: any; error?: string }> {
 	const token = getAuthToken()
