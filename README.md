@@ -29,3 +29,5 @@ https://notanomix.github.io/valenced-plugins/index.json
 | Auto Super React | With Nitro, every reaction you add is sent as a Super Reaction. | [Source](plugins/auto-super-react/js) |
 | Questly | Browse Discord quests, track progress, and auto-complete supported quests safely using an isolated web session. | [Source](plugins/questly/js) |
 | Double Tap React+ | Customize double-tap reaction emojis globally, per server, per channel, or per DM, with automatic fallback for Nitro and non-Nitro users. | [Source](plugins/double-tap-react-plus/js) |
+| Double Tap to Delete | Double tap messages to delete them. | [Source](plugins/double-tap-to-delete/js) |
+| Triple Tap to Edit | Triple tap your messages to edit them. | [Source](plugins/triple-tap-to-edit/js) |
