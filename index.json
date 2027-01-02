@@ -427,6 +427,30 @@
         }
       }
     },
+    "notanomix.spoiler-channel-creation": {
+      "name": "Spoiler Channel Creation",
+      "description": "Create Spoiler and Media channels and toggle Spoiler Channel on existing channels directly from Discord's channel menu.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "EyeSlashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.spoiler-channel-creation@1.0.0.zip",
+          "sha256": "8c23ff1176c1250602f7846ccd933620d8f6ce5336ab87419a0d8c40179c2629",
+          "size": 4668,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.status-radar": {
       "name": "Status Radar",
       "description": "Shows Discord outages and warns you at startup when something is down.",
