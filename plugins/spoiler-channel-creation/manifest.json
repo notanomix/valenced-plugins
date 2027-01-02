@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"id": "notanomix.spoiler-channel-creation",
+	"name": "Spoiler Channel Creation",
+	"description": "Create Spoiler and Media channels and toggle Spoiler Channel on existing channels directly from Discord's channel menu.",
+	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+	"icon": "EyeSlashIcon",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

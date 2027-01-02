@@ -32,3 +32,4 @@ https://notanomix.github.io/valenced-plugins/index.json
 | Double Tap to Delete | Double tap messages to delete them. | [Source](plugins/double-tap-to-delete/js) |
 | Triple Tap to Edit | Triple tap your messages to edit them. | [Source](plugins/triple-tap-to-edit/js) |
 | Fix Unknown Channels | Automatically resolves #unknown channel, thread, and forum post mentions. | [Source](plugins/fix-unknown-channels/js) |
+| Spoiler Channel Creation | Create Spoiler and Media channels and toggle Spoiler Channel on existing channels directly from Discord's channel menu. | [Source](plugins/spoiler-channel-creation/js) |
