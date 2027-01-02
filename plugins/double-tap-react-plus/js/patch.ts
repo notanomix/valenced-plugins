@@ -17,6 +17,7 @@ interface DoubleTapContext {
 
 let activeDoubleTap: DoubleTapContext | null = null
 let reactionActions: any = null
+let removeReactionUsesObject = true
 
 export function getChannel(channelId: string): any {
 	try {
@@ -86,10 +87,14 @@ function getCustomEmojiInfo(emojiId: string): { guildId?: string; animated?: boo
 	}
 }
 
+function normalizeUnicode(name: any): string {
+	return String(name ?? '').replace(/\uFE0F/g, '')
+}
+
 function isSameEmoji(a: any, b: ReactionEmoji): boolean {
 	if (!a) return false
 	if (b.id) return String(a.id ?? '') === String(b.id)
-	return !a.id && a.name === b.name
+	return !a.id && normalizeUnicode(a.name) === normalizeUnicode(b.name)
 }
 
 function messageAlreadyHasEmoji(
@@ -103,12 +108,36 @@ function messageAlreadyHasEmoji(
 	return msg.reactions.some((r: any) => isSameEmoji(r?.emoji, emoji))
 }
 
-function hasMyReaction(channelId: string, messageId: string, emoji: ReactionEmoji): boolean {
+function findMyReaction(channelId: string, messageId: string, emoji: ReactionEmoji): any | null {
 	const msg = getMessage(channelId, messageId)
-	if (!Array.isArray(msg?.reactions)) return false
-	return msg.reactions.some(
-		(r: any) => (r?.me || r?.me_burst) && isSameEmoji(r?.emoji, emoji),
+	if (!Array.isArray(msg?.reactions)) return null
+	return (
+		msg.reactions.find(
+			(r: any) => (r?.me || r?.me_burst) && isSameEmoji(r?.emoji, emoji),
+		) ?? null
 	)
+}
+
+function callRemoveReaction(
+	channelId: string,
+	messageId: string,
+	emoji: any,
+	burst = false,
+) {
+	const removeFn = reactionActions?.removeReaction
+	if (typeof removeFn !== 'function') return
+
+	if (removeReactionUsesObject) {
+		return removeFn({
+			channelId,
+			messageId,
+			emoji,
+			location: 'Message Double Tap',
+			burst,
+		})
+	}
+
+	return removeFn(channelId, messageId, emoji, 'Message Double Tap', burst)
 }
 
 /**
@@ -210,28 +239,35 @@ function toggleReaction(
 ) {
 	if (!reactionActions || typeof reactionActions.addReaction !== 'function') return
 	if (!isReactableMessage(channelId, messageId)) return
-	const channel = getChannel(channelId)
-	if (channel?.guild_id && !hasPermission(ADD_REACTIONS_BIT, channel)) return
 
-	// Always allow removing your own existing reaction with the original emoji first
-	if (
-		hasMyReaction(channelId, messageId, emoji) &&
-		typeof reactionActions.removeReaction === 'function'
-	) {
-		return reactionActions.removeReaction(channelId, messageId, emoji, 'Message Double Tap')
+	// Always allow removing your own existing reaction first
+	const existing = findMyReaction(channelId, messageId, emoji)
+	if (existing && typeof reactionActions.removeReaction === 'function') {
+		return callRemoveReaction(
+			channelId,
+			messageId,
+			existing.emoji ?? emoji,
+			Boolean(existing.me_burst && !existing.me),
+		)
 	}
 
+	const channel = getChannel(channelId)
 	let target = emoji
 	if (settings.autoFallback && !canUseEmojiInChannel(target, channel, channelId, messageId)) {
 		target = getFallbackEmoji(settings)
 	}
 
-	if (
-		hasMyReaction(channelId, messageId, target) &&
-		typeof reactionActions.removeReaction === 'function'
-	) {
-		return reactionActions.removeReaction(channelId, messageId, target, 'Message Double Tap')
+	const existingTarget = findMyReaction(channelId, messageId, target)
+	if (existingTarget && typeof reactionActions.removeReaction === 'function') {
+		return callRemoveReaction(
+			channelId,
+			messageId,
+			existingTarget.emoji ?? target,
+			Boolean(existingTarget.me_burst && !existingTarget.me),
+		)
 	}
+
+	if (channel?.guild_id && !hasPermission(ADD_REACTIONS_BIT, channel)) return
 
 	const res = reactionActions.addReaction(channelId, messageId, target, 'Message Double Tap', {
 		burst: false,
@@ -273,9 +309,14 @@ export function patchDoubleTapReact(
 			reactionActions = actions
 
 			if (typeof actions.removeReaction === 'function') {
+				// Capture original arity BEFORE patching (patcher wrapper has .length === 0)
+				removeReactionUsesObject = actions.removeReaction.length <= 1
+
 				cleanup(
 					instead(actions, 'removeReaction', function (this: any, args: any[], original: any) {
-						if (activeDoubleTap && args[1] === activeDoubleTap.messageId) {
+						const msgId =
+							args[0] && typeof args[0] === 'object' ? args[0].messageId : args[1]
+						if (activeDoubleTap && msgId === activeDoubleTap.messageId) {
 							activeDoubleTap.handledByDiscord = true
 						}
 						return original.apply(this, args)
