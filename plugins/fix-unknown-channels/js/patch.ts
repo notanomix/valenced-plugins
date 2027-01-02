@@ -1,8 +1,8 @@
 import { Dispatcher } from '@valenced/discord/common/flux'
 import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
-import { withName, withProps } from '@valenced/modules/finders/filters'
-import { after, instead } from '@valenced/patcher'
+import { withName } from '@valenced/modules/finders/filters'
+import { instead } from '@valenced/patcher'
 import type { Settings } from './state'
 
 const CHANNEL_MENTION_RE = /<#(\d{17,22})>/g
@@ -11,9 +11,9 @@ const CHANNEL_LINK_RE =
 
 const THREAD_TYPES = new Set([10, 11, 12])
 const FAILED_COOLDOWN_MS = 10 * 60 * 1000
-const FETCH_SPACING_MS = 160
+const FETCH_SPACING_MS = 200
 const MAX_CONCURRENT = 2
-const MAX_CACHE_ENTRIES = 800
+const MAX_CACHE_ENTRIES = 600
 
 interface WaitingMessage {
 	channelId: string
@@ -21,11 +21,13 @@ interface WaitingMessage {
 	guildId?: string
 }
 
-let restApi: any = null
-let channelActions: any = null
-let tokenGetter: (() => string | undefined) | null = null
+interface ResolvedChannel {
+	id: string
+	name: string
+	type?: number
+}
 
-const resolvedChannels = new Map<string, any>()
+const resolvedChannels = new Map<string, ResolvedChannel>()
 const changedMessages = new Set<string>()
 const inFlight = new Set<string>()
 const queued = new Set<string>()
@@ -41,7 +43,7 @@ export function clearFailedCache() {
 	failedAt.clear()
 }
 
-function getStoreChannelRaw(channelId: string): any {
+function getStoreChannel(channelId: string): any {
 	try {
 		return (Stores as any).ChannelStore?.getChannel?.(channelId)
 	} catch {
@@ -49,62 +51,10 @@ function getStoreChannelRaw(channelId: string): any {
 	}
 }
 
-function buildChannelRecord(ch: any): any {
-	const id = String(ch.id)
-	const name = String(ch.name ?? '')
-	const type = Number(ch.type ?? 0)
-	const guild_id = ch.guild_id ? String(ch.guild_id) : undefined
-	const parent_id = ch.parent_id ? String(ch.parent_id) : undefined
-	const flags = Number(ch.flags ?? 0)
-	const threadMetadata = ch.thread_metadata ?? ch.threadMetadata
-	const isThreadType = THREAD_TYPES.has(type)
-
-	const isParentForum = () => {
-		if (!parent_id) return false
-		const parent = getStoreChannelRaw(parent_id) ?? resolvedChannels.get(parent_id)
-		return parent?.type === 15 || parent?.type === 16
-	}
-
-	return {
-		...ch,
-		id,
-		name,
-		type,
-		guild_id,
-		parent_id,
-		flags,
-		threadMetadata,
-		ownerId: ch.owner_id ?? ch.ownerId,
-		getGuildId: () => guild_id ?? null,
-		isThread: () => isThreadType,
-		isActiveThread: () => isThreadType && !threadMetadata?.archived,
-		isArchivedThread: () => isThreadType && Boolean(threadMetadata?.archived),
-		isForumPost: () => (type === 11 || type === 12) && isParentForum(),
-		isForumChannel: () => type === 15,
-		isMediaChannel: () => type === 16,
-		isForumLikeChannel: () => type === 15 || type === 16,
-		isPrivate: () => type === 1 || type === 3,
-		isDM: () => type === 1,
-		isGroupDM: () => type === 3,
-		isMultiUserDM: () => type === 3,
-		isGuildVoice: () => type === 2,
-		isGuildStageVoice: () => type === 13,
-		isVocal: () => type === 2 || type === 13,
-		isCategory: () => type === 4,
-		isAnnouncementChannel: () => type === 5,
-		isDirectory: () => type === 14,
-		isNSFW: () => Boolean(ch.nsfw),
-		isSystemDM: () => false,
-		isManaged: () => false,
-		hasFlag: (flag: number) => (flags & flag) === flag,
-		toString: () => name,
-	}
-}
-
 function getKnownChannelName(channelId: string): string | null {
 	const local = resolvedChannels.get(channelId)
-	if (local?.name) return String(local.name)
-	const storeCh = getStoreChannelRaw(channelId)
+	if (local?.name) return local.name
+	const storeCh = getStoreChannel(channelId)
 	if (storeCh?.name) return String(storeCh.name)
 	return null
 }
@@ -158,18 +108,16 @@ function extractIdsFromAst(nodes: any, includeLinks: boolean, out: Set<string>) 
 			extractIdsFromText(nodes.target, includeLinks, out)
 		}
 		if (nodes.content) extractIdsFromAst(nodes.content, includeLinks, out)
-		if (nodes.items) extractIdsFromAst(nodes.items, includeLinks, out)
 	}
 }
 
-function extractChannelIdsFromSingleMessage(msg: any, includeLinks: boolean, out: Set<string>) {
+function extractChannelIdsFromMessage(msg: any, includeLinks: boolean, out: Set<string>) {
 	if (!msg) return
 	if (msg.content) extractIdsFromAst(msg.content, includeLinks, out)
 
 	if (Array.isArray(msg.embeds)) {
 		for (const embed of msg.embeds) {
 			if (!embed) continue
-			if (embed.title) extractIdsFromAst(embed.title, includeLinks, out)
 			if (embed.description) extractIdsFromAst(embed.description, includeLinks, out)
 			if (Array.isArray(embed.fields)) {
 				for (const field of embed.fields) {
@@ -179,20 +127,15 @@ function extractChannelIdsFromSingleMessage(msg: any, includeLinks: boolean, out
 		}
 	}
 
-	// Replied-to message
 	if (msg.referenced_message) {
-		extractChannelIdsFromSingleMessage(msg.referenced_message, includeLinks, out)
-	}
-	if (msg.messageReference?.channel_id && /^\d{17,22}$/.test(String(msg.messageReference.channel_id))) {
-		out.add(String(msg.messageReference.channel_id))
+		extractChannelIdsFromMessage(msg.referenced_message, includeLinks, out)
 	}
 
-	// Forwarded message snapshots
 	const snapshots = msg.messageSnapshots ?? msg.message_snapshots
 	if (Array.isArray(snapshots)) {
 		for (const snap of snapshots) {
 			if (snap?.message) {
-				extractChannelIdsFromSingleMessage(snap.message, includeLinks, out)
+				extractChannelIdsFromMessage(snap.message, includeLinks, out)
 			}
 		}
 	}
@@ -213,7 +156,7 @@ function registerWaiting(
 	}
 	const key = `${msgChannelId}:${msgId}`
 	if (!bucket.has(key)) {
-		const host = getStoreChannelRaw(msgChannelId)
+		const host = getStoreChannel(msgChannelId)
 		bucket.set(key, {
 			channelId: msgChannelId,
 			messageId: msgId,
@@ -244,7 +187,7 @@ function redrawWaitingMessages(targetChannelId: string) {
 				// Ignore
 			}
 		}
-	}, 35)
+	}, 40)
 }
 
 function injectChannelIntoStore(ch: any) {
@@ -267,24 +210,9 @@ function injectChannelIntoStore(ch: any) {
 	}
 }
 
-function saveResolved(ch: any): boolean {
-	if (!ch?.id || !ch?.name) return false
-	const record = buildChannelRecord(ch)
-	resolvedChannels.set(record.id, record)
-	trimMap(resolvedChannels, MAX_CACHE_ENTRIES)
-	injectChannelIntoStore(ch)
-	return true
-}
-
 function getAuthToken(): string | undefined {
 	try {
-		const fromStore = (Stores as any).AuthenticationStore?.getToken?.()
-		if (fromStore) return fromStore
-	} catch {
-		// Fall through
-	}
-	try {
-		return tokenGetter?.()
+		return (Stores as any).AuthenticationStore?.getToken?.()
 	} catch {
 		return undefined
 	}
@@ -293,59 +221,37 @@ function getAuthToken(): string | undefined {
 async function fetchSingleChannel(targetId: string): Promise<'ok' | 'fail' | number> {
 	if (getKnownChannelName(targetId)) return 'ok'
 
-	// 1. Discord's real RestAPI module
-	if (typeof restApi?.get === 'function') {
-		try {
-			const res = await restApi.get({
-				url: `/channels/${targetId}`,
-				rejectWithError: true,
-			})
-			const ch = res?.body ?? res
-			if (saveResolved(ch)) return 'ok'
-		} catch (err: any) {
-			const status = Number(err?.status ?? 0)
-			if (status === 429) {
-				const retryAfter = Number(err?.body?.retry_after ?? 1.5)
-				return Math.max(500, Math.ceil(retryAfter * 1000))
-			}
-			if (status === 403 || status === 404) return 'fail'
-		}
-	}
-
-	// 2. Optional native ChannelActions.fetchChannel
-	if (typeof channelActions?.fetchChannel === 'function') {
-		try {
-			const res = await channelActions.fetchChannel(targetId)
-			const storeCh = getStoreChannelRaw(targetId)
-			if (storeCh?.name && saveResolved(storeCh)) return 'ok'
-			if (saveResolved(res)) return 'ok'
-		} catch {
-			// Fall through
-		}
-	}
-
-	// 3. Direct Discord REST API fallback with AuthenticationStore token
 	const token = getAuthToken()
-	if (token && typeof fetch === 'function') {
-		try {
-			const resp = await fetch(`https://discord.com/api/v9/channels/${targetId}`, {
-				method: 'GET',
-				headers: { Authorization: token },
-			})
-			if (resp.status === 429) {
-				const body = await resp.json().catch(() => ({}))
-				const retryAfter = Number(body?.retry_after ?? 1.5)
-				return Math.max(500, Math.ceil(retryAfter * 1000))
-			}
-			if (!resp.ok) return 'fail'
-			const ch = await resp.json()
-			if (saveResolved(ch)) return 'ok'
-		} catch {
-			return 'fail'
-		}
-	}
+	if (!token || typeof fetch !== 'function') return 'fail'
 
-	return 'fail'
+	try {
+		const resp = await fetch(`https://discord.com/api/v9/channels/${targetId}`, {
+			method: 'GET',
+			headers: { Authorization: token },
+		})
+
+		if (resp.status === 429) {
+			const body = await resp.json().catch(() => ({}))
+			const retryAfter = Number(body?.retry_after ?? 1.5)
+			return Math.max(500, Math.ceil(retryAfter * 1000))
+		}
+
+		if (!resp.ok) return 'fail'
+
+		const ch = await resp.json()
+		if (!ch?.id || !ch?.name) return 'fail'
+
+		resolvedChannels.set(String(ch.id), {
+			id: String(ch.id),
+			name: String(ch.name),
+			type: typeof ch.type === 'number' ? ch.type : undefined,
+		})
+		trimMap(resolvedChannels, MAX_CACHE_ENTRIES)
+		injectChannelIntoStore(ch)
+		return 'ok'
+	} catch {
+		return 'fail'
+	}
 }
 
 function scheduleDrain(delayMs = 0) {
@@ -382,7 +288,6 @@ function drainQueue() {
 					failedAt.delete(nextId)
 					redrawWaitingMessages(nextId)
 				} else if (typeof result === 'number') {
-					// Rate limited: requeue politely after retry_after
 					if (!queued.has(nextId)) {
 						queued.add(nextId)
 						queue.unshift(nextId)
@@ -425,7 +330,7 @@ function enqueueUnknown(
 	if (!inFlight.has(targetId) && !queued.has(targetId)) {
 		queued.add(targetId)
 		queue.push(targetId)
-		scheduleDrain(20)
+		scheduleDrain(25)
 	}
 }
 
@@ -436,22 +341,9 @@ function inspectMessage(msg: any, settings: Settings) {
 	if (!msgId || !msgChannelId) return
 
 	const ids = new Set<string>()
-	extractChannelIdsFromSingleMessage(msg, settings.resolveLinks, ids)
+	extractChannelIdsFromMessage(msg, settings.resolveLinks, ids)
 	for (const id of ids) {
 		enqueueUnknown(id, String(msgChannelId), String(msgId), msg.guild_id ?? msg.guildId)
-	}
-}
-
-function scanVisibleChannel(channelId: string | undefined, settings: Settings) {
-	if (!channelId || !settings.enabled) return
-	try {
-		const bag = (Stores as any).MessageStore?.getMessages?.(channelId)
-		const list = bag?._array ?? bag?.toArray?.() ?? (Array.isArray(bag) ? bag : [])
-		for (const msg of list) {
-			inspectMessage(msg, settings)
-		}
-	} catch {
-		// Ignore
 	}
 }
 
@@ -463,11 +355,13 @@ function replaceUnknownText(content: any, realName: string): any {
 		return content
 	}
 	if (Array.isArray(content)) {
-		return content.map(child => {
+		let changed = false
+		const mapped = content.map(child => {
 			if (!child || typeof child !== 'object') return child
 			if (child.type === 'em' && child.content) {
 				const inner = replaceUnknownText(child.content, realName)
 				if (inner !== child.content) {
+					changed = true
 					return Array.isArray(inner) && inner.length === 1
 						? inner[0]
 						: { type: 'text', content: realName }
@@ -475,14 +369,21 @@ function replaceUnknownText(content: any, realName: string): any {
 			}
 			if (child.type === 'text' && typeof child.content === 'string') {
 				const next = replaceUnknownText(child.content, realName)
-				if (next !== child.content) return { ...child, content: next }
+				if (next !== child.content) {
+					changed = true
+					return { ...child, content: next }
+				}
 			}
 			if (child.content) {
 				const next = replaceUnknownText(child.content, realName)
-				if (next !== child.content) return { ...child, content: next }
+				if (next !== child.content) {
+					changed = true
+					return { ...child, content: next }
+				}
 			}
 			return child
 		})
+		return changed ? mapped : content
 	}
 	return content
 }
@@ -492,7 +393,6 @@ function patchAstNodes(
 	msgChannelId: string,
 	msgId: string,
 	guildId: string | undefined,
-	settings: Settings,
 ): any {
 	if (!Array.isArray(nodes)) return nodes
 	let mutated = false
@@ -518,7 +418,7 @@ function patchAstNodes(
 		}
 
 		if (Array.isArray(node.content)) {
-			const childNext = patchAstNodes(node.content, msgChannelId, msgId, guildId, settings)
+			const childNext = patchAstNodes(node.content, msgChannelId, msgId, guildId)
 			if (childNext !== node.content) {
 				mutated = true
 				return { ...node, content: childNext }
@@ -549,140 +449,72 @@ export function patchFixUnknownChannels(
 		changedMessages.clear()
 	})
 
-	// Locate Discord's real RestAPI client
-	cleanup(
-		getModules(withProps('getAPIBaseURL', 'get', 'post'), (mod: any) => {
-			if (typeof mod?.get === 'function') restApi = mod
-		}),
-	)
-	cleanup(
-		getModules(withProps('get', 'post', 'patch', 'put', 'del'), (mod: any) => {
-			if (!restApi && typeof mod?.get === 'function') restApi = mod
-		}),
-	)
-
-	// Locate optional native ChannelActions.fetchChannel & token fallback
-	cleanup(
-		getModules(withProps('fetchChannel'), (mod: any) => {
-			if (typeof mod?.fetchChannel === 'function' && !channelActions) {
-				channelActions = mod
-			}
-		}),
-	)
-	cleanup(
-		getModules(withProps('getToken'), (mod: any) => {
-			if (typeof mod?.getToken === 'function' && !tokenGetter) {
-				tokenGetter = () => mod.getToken()
-			}
-		}),
-	)
-
-	// Patch ChannelStore.getChannel & getBasicChannel so resolved channels work EVERYWHERE in Discord
-	const channelStore = (Stores as any).ChannelStore
-	if (channelStore) {
-		for (const method of ['getChannel', 'getBasicChannel'] as const) {
-			if (typeof channelStore[method] === 'function') {
-				cleanup(
-					after(channelStore, method, (result: any, args: any[]) => {
-						if (result) return result
-						const id = args[0]
-						if (typeof id === 'string' && resolvedChannels.has(id)) {
-							return resolvedChannels.get(id)
-						}
-						return result
-					}),
-				)
-			}
-		}
-	}
-
-	// Scan message events
+	// Zero synchronous store access or broad module scans on startup!
 	cleanup(
 		onFluxEventDispatched<any>('LOAD_MESSAGES_SUCCESS', (payload: any) => {
-			const settings = getSettings()
-			if (settings.enabled && Array.isArray(payload?.messages)) {
-				for (const msg of payload.messages) inspectMessage(msg, settings)
-			}
-			return payload
-		}),
-		onFluxEventDispatched<any>('LOAD_PINNED_MESSAGES_SUCCESS', (payload: any) => {
-			const settings = getSettings()
-			if (settings.enabled && Array.isArray(payload?.messages)) {
-				for (const msg of payload.messages) inspectMessage(msg, settings)
-			}
-			return payload
-		}),
-		onFluxEventDispatched<any>('SEARCH_FINISH', (payload: any) => {
-			const settings = getSettings()
-			if (settings.enabled && Array.isArray(payload?.messages)) {
-				for (const group of payload.messages) {
-					if (Array.isArray(group)) {
-						for (const msg of group) inspectMessage(msg, settings)
-					} else {
-						inspectMessage(group, settings)
-					}
+			try {
+				const settings = getSettings()
+				if (settings.enabled && Array.isArray(payload?.messages)) {
+					for (const msg of payload.messages) inspectMessage(msg, settings)
 				}
+			} catch {
+				// Never block Discord dispatch
 			}
 			return payload
 		}),
 		onFluxEventDispatched<any>('MESSAGE_CREATE', (payload: any) => {
-			const settings = getSettings()
-			if (settings.enabled && payload?.message) inspectMessage(payload.message, settings)
+			try {
+				const settings = getSettings()
+				if (settings.enabled && payload?.message) inspectMessage(payload.message, settings)
+			} catch {
+				// Never block Discord dispatch
+			}
 			return payload
 		}),
 		onFluxEventDispatched<any>('MESSAGE_UPDATE', (payload: any) => {
-			const settings = getSettings()
-			if (settings.enabled && payload?.message && typeof payload.message.content === 'string') {
-				inspectMessage(payload.message, settings)
+			try {
+				const settings = getSettings()
+				if (settings.enabled && payload?.message && typeof payload.message.content === 'string') {
+					inspectMessage(payload.message, settings)
+				}
+			} catch {
+				// Never block Discord dispatch
 			}
 			return payload
 		}),
-		onFluxEventDispatched<any>('CHANNEL_SELECT', (payload: any) => {
-			if (payload?.channelId) {
-				setTimeout(() => scanVisibleChannel(payload.channelId, getSettings()), 120)
-			}
-			return payload
-		}),
-	)
-
-	// Scan current open channel right away on startup
-	setTimeout(() => {
-		const currentId = (Stores as any).SelectedChannelStore?.getChannelId?.()
-		scanVisibleChannel(currentId, getSettings())
-	}, 250)
-
-	// Patch RowManager.prototype.generate for live repaint (row.changeType = 2) + AST fallback
-	cleanup(
 		getModules(withName<any>('RowManager'), ({ prototype }: any) => {
 			if (typeof prototype?.generate !== 'function') return
 			cleanup(
 				instead(prototype, 'generate', function (this: any, args: any[], original: any) {
-					const settings = getSettings()
-					const input = args[0]
-					if (settings.enabled && input?.rowType === 1 && input?.message) {
-						inspectMessage(input.message, settings)
-					}
-
 					const row = original.apply(this, args)
-					if (!settings.enabled || row?.type !== 1 || !row?.message) return row
+					try {
+						const settings = getSettings()
+						if (!settings.enabled || row?.type !== 1 || !row?.message) return row
 
-					const msg = row.message
-					const msgId = String(msg.id ?? input?.message?.id ?? '')
-					const msgChannelId = String(msg.channelId ?? input?.message?.channel_id ?? '')
-					const guildId = input?.message?.guild_id
+						const input = args[0]
+						if (input?.rowType === 1 && input?.message) {
+							inspectMessage(input.message, settings)
+						}
 
-					if (changedMessages.delete(msgId)) {
-						row.changeType = 2
-					}
+						const msg = row.message
+						const msgId = String(msg.id ?? input?.message?.id ?? '')
+						const msgChannelId = String(msg.channelId ?? input?.message?.channel_id ?? '')
+						const guildId = input?.message?.guild_id
 
-					if (msgId && msgChannelId && Array.isArray(msg.content)) {
-						const patched = patchAstNodes(msg.content, msgChannelId, msgId, guildId, settings)
-						if (patched !== msg.content) {
-							msg.content = patched
+						if (changedMessages.delete(msgId)) {
 							row.changeType = 2
 						}
-					}
 
+						if (msgId && msgChannelId && Array.isArray(msg.content)) {
+							const patched = patchAstNodes(msg.content, msgChannelId, msgId, guildId)
+							if (patched !== msg.content) {
+								msg.content = patched
+								row.changeType = 2
+							}
+						}
+					} catch {
+						// Never break row rendering
+					}
 					return row
 				}),
 			)
