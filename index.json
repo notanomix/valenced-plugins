@@ -140,6 +140,30 @@
         }
       }
     },
+    "notanomix.double-tap-to-delete": {
+      "name": "Double Tap to Delete",
+      "description": "Double tap messages to delete them.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "TrashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.double-tap-to-delete@1.0.0.zip",
+          "sha256": "f9955a2d2e1b6c1ab0e6472553ac914b2011d42cf801ec0ea2402efd56c287ab",
+          "size": 1459,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.emoji-banner": {
       "name": "Emoji Banner",
       "description": "Turn words into big emoji letters with ;big.",
@@ -414,6 +438,30 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.team-splitter@1.0.0.zip",
           "sha256": "c6b4de843c47106ee756bb803e515dc9d19dd1e65eb12835e9781ec51b87cc5c",
           "size": 1004,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "notanomix.triple-tap-to-edit": {
+      "name": "Triple Tap to Edit",
+      "description": "Triple tap your messages to edit them.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "PencilIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.triple-tap-to-edit@1.0.0.zip",
+          "sha256": "8889cde30cb3fc101e0216cdb0814cc20fb4a760d04d1639a7cfb3d84f0792a8",
+          "size": 1526,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
