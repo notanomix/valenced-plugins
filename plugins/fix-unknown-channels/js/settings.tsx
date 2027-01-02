@@ -5,20 +5,13 @@ import { clearFailedCache } from './patch'
 import { DEFAULT_SETTINGS } from './state'
 import type { Settings } from './state'
 
-export function SettingsComponent({ jsonStorage }: { jsonStorage: any }) {
-	const raw = (jsonStorage?.cache as Partial<Settings> | undefined) ?? {}
-	const [settings, setSettings] = React.useState<Settings>({
-		...DEFAULT_SETTINGS,
-		...raw,
-	})
+export function SettingsComponent({ api }: { api: any }) {
+	const stored = (api?.jsonStorage?.use?.() as Partial<Settings> | undefined) ?? {}
+	const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }
 	const [cleared, setCleared] = React.useState(false)
 
 	const update = (patch: Partial<Settings>) => {
-		setSettings(prev => {
-			const next = { ...prev, ...patch }
-			jsonStorage.set(next)
-			return next
-		})
+		api?.jsonStorage?.set?.({ ...settings, ...patch })
 	}
 
 	const { TableRowGroup, TableSwitchRow, Button } = Design as any
