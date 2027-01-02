@@ -220,7 +220,7 @@
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "EyeIcon",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -240,6 +240,19 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.name-outline@1.0.1.zip",
           "sha256": "263a418ca1e8f2bfc2f5409e0325122a55aedaf17c85fd204559ad6e2f4075e6",
           "size": 11068,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=352.2"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.name-outline@1.0.2.zip",
+          "sha256": "6b33f393e888e8456e61883b943ebed262e121bc21acbc957e04d69a07ce1a8c",
+          "size": 18495,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
