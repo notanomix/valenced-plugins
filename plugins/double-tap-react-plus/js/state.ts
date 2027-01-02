@@ -31,7 +31,48 @@ export const DEFAULT_SETTINGS: Settings = {
 	overrides: {},
 }
 
-export const FALLBACK_PRESETS = ['❤️', '💙', '👍', '🔥', '✨', '😂'] as const
+export const STANDARD_EMOJI_CATEGORIES: Array<{ id: string; label: string; emojis: string[] }> = [
+	{
+		id: 'popular',
+		label: 'Popular',
+		emojis: [
+			'❤️', '💙', '💚', '💛', '💜', '🖤', '🤍', '🩷',
+			'👍', '👎', '🔥', '✨', '😂', '😭', '😍', '🥺',
+			'💀', '👀', '🎉', '💯', '🙌', '🫡', '🤝', '🫶',
+		],
+	},
+	{
+		id: 'faces',
+		label: 'Faces',
+		emojis: [
+			'😀', '😄', '😁', '😆', '😅', '🤣', '😊', '😇',
+			'😉', '😌', '😎', '🥳', '😏', '😒', '🙄', '😬',
+			'😮', '😲', '😱', '🤯', '🤔', '😴', '😈', '👻',
+		],
+	},
+	{
+		id: 'hearts',
+		label: 'Hearts',
+		emojis: [
+			'💖', '💗', '💓', '💞', '💕', '💘', '💝', '🩵',
+			'🩶', '🤎', '🧡', '❤️‍🔥', '👏', '✌️', '🤞', '🤟',
+			'🤘', '👌', '🤙', '💪', '🙏', '🫂', '💅', '👋',
+		],
+	},
+	{
+		id: 'symbols',
+		label: 'Symbols',
+		emojis: [
+			'⭐', '🌟', '💫', '⚡', '🌈', '☀️', '🌙', '🌸',
+			'🍀', '💎', '👑', '🏆', '🎯', '🎮', '🎵', '🎬',
+			'📌', '✅', '❌', '⚠️', '❓', '❗', '💤', '💬',
+		],
+	},
+]
+
+export function getCustomEmojiUrl(id: string): string {
+	return `https://cdn.discordapp.com/emojis/${id}.webp?size=64&quality=lossless`
+}
 
 export function findCustomEmojiByName(name: string): ReactionEmoji | null {
 	const needle = name.trim().replace(/^:|:$/g, '').toLowerCase()
@@ -89,9 +130,7 @@ export function parseEmojiInput(raw: string): ReactionEmoji | null {
 
 	const shortcodeMatch = text.match(/^:([a-zA-Z0-9_~]+):$/)
 	if (shortcodeMatch) {
-		const resolved = findCustomEmojiByName(shortcodeMatch[1])
-		if (resolved) return resolved
-		return null
+		return findCustomEmojiByName(shortcodeMatch[1])
 	}
 
 	return {
@@ -109,6 +148,6 @@ export function toEmojiMarkup(emoji: ReactionEmoji): string {
 export function formatEmojiDisplay(raw: string): string {
 	const parsed = parseEmojiInput(raw)
 	if (!parsed) return 'None'
-	if (parsed.id) return `:${parsed.name}: (${parsed.animated ? 'animated' : 'custom'})`
+	if (parsed.id) return `:${parsed.name}:`
 	return parsed.name
 }
