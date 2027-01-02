@@ -212,6 +212,30 @@
         }
       }
     },
+    "notanomix.fix-unknown-channels": {
+      "name": "Fix Unknown Channels",
+      "description": "Automatically resolves #unknown channel, thread, and forum post mentions.",
+      "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
+      "icon": "WrenchIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.fix-unknown-channels@1.0.0.zip",
+          "sha256": "4cd8c9d83436464fe78e94728e60beaeca4e2153dda89dc965f04b99351c4bd5",
+          "size": 2730,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "notanomix.invisible-ink": {
       "name": "Invisible Ink",
       "description": "Hide a secret inside a normal message. Type hello {{secret}}.",
