@@ -28,5 +28,4 @@ https://notanomix.github.io/valenced-plugins/index.json
 | Message Logger+ | Keep deleted and edited messages in chat, with a Dismiss button. | [Source](plugins/message-logger-plus/js) |
 | Auto Super React | With Nitro, every reaction you add is sent as a Super Reaction. | [Source](plugins/auto-super-react/js) |
 | Questly | Browse Discord quests, track progress, and auto-complete supported quests safely using an isolated web session. | [Source](plugins/questly/js) |
-| Name Outline | Adds an outline to colored names in chat, with your own thickness and color. | [Source](plugins/name-outline) |
 | Double Tap React+ | Customize double-tap reaction emojis globally, per server, per channel, or per DM, with automatic fallback for Nitro and non-Nitro users. | [Source](plugins/double-tap-react-plus/js) |
