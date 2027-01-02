@@ -218,7 +218,7 @@
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "WrenchIcon",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -238,6 +238,19 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.fix-unknown-channels@1.0.1.zip",
           "sha256": "bfadd384ba7b30f533fb52df3f3d14af63da7249c8d49fc7a5f9878ca6fecce0",
           "size": 4383,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.fix-unknown-channels@1.0.2.zip",
+          "sha256": "79cfde2607f94dd7c98293b93038c26df78f139f43752542ba26d98fb6f6b5c4",
+          "size": 3445,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
