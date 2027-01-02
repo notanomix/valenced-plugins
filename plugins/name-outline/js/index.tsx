@@ -4,7 +4,7 @@ import { withName } from '@valenced/modules/finders/filters'
 import { after } from '@valenced/patcher'
 import { useState } from 'react'
 import { processColor, ScrollView } from 'react-native'
-import { putNameColor, setOutlineStyle } from './native'
+import { putNameColor, putReplyName, setOutlineStyle } from './native'
 
 const Widths = { thin: 1, medium: 1.5, thick: 2 }
 
@@ -13,33 +13,54 @@ interface Settings {
 	color: 'auto' | 'black' | 'white' | 'custom'
 	custom: string
 	all: boolean
+	fit: boolean
+	outside: boolean
 }
 
-const Defaults: Settings = { width: 'thin', color: 'auto', custom: '#000000', all: false }
+const Defaults: Settings = { width: 'thin', color: 'auto', custom: '#000000', all: false, fit: true, outside: false }
 const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value)
 
-let askReload = () => {}
+// A name's role color (0 when it isn't shown in one) and its normal color (white if unknown).
+// Native gets both, so "all names" works no matter when the setting loads
+function colorsOf(message: any): [role: number, plain: number] {
+	const role = message.shouldShowRoleOnName && typeof message.roleColor === 'number' ? message.roleColor : 0
+	const plain = typeof message.usernameColor === 'number' ? message.usernameColor : -1
+	return [role, plain || -1]
+}
+
+const nameOf = (message: any): string => (typeof message?.username === 'string' ? message.username.replace(/^@/, '') : '')
 
 // 0 tells native to use a shade of the name's own color
 function sendStyle(settings: Settings) {
 	const picked = { auto: '', black: '#000000', white: '#ffffff', custom: settings.custom }[settings.color]
 	const color = picked && isHex(picked) ? Number(processColor(picked)) : 0
-	setOutlineStyle(Widths[settings.width] ?? Widths.thin, color)
+	setOutlineStyle(Widths[settings.width] ?? Widths.thin, color, settings.all, settings.fit, settings.outside)
 }
 
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: Defaults },
 	start({ cleanup, jsonStorage, plugin }) {
 		// Enabled while Discord is running: ask for a restart so every chat picks it up
-		askReload = () => plugin.requireReload()
-		if (plugin.startedLate) askReload()
+		if (plugin.startedLate) plugin.requireReload()
 
-		sendStyle({ ...Defaults, ...(jsonStorage.cache as Partial<Settings> | undefined) })
+		// Settings are read from disk in the background: send them once they arrive, and on every change
+		const apply = () => sendStyle({ ...Defaults, ...(jsonStorage.cache as Partial<Settings> | undefined) })
+		const unsubscribe = jsonStorage.subscribe(apply)
+		jsonStorage.get().then(apply, error => plugin.reportError(`Failed to load settings: ${error}`))
 
 		// What native was last told, so it's only told about changes
-		const sent = new Map<string, number>()
+		const sent = new Map<string, string>()
+		const tell = (key: string, send: typeof putNameColor, id: string, message: any) => {
+			const name = nameOf(message)
+			const [role, plain] = colorsOf(message)
+			const value = `${name}|${role}|${plain}`
+			if (sent.get(key) === value) return
+			send(id, name, role, plain)
+			sent.set(key, value)
+		}
 
 		cleanup(
+			unsubscribe,
 			() => sent.clear(),
 			getModules(withName<any>('RowManager'), ({ prototype }: any) => {
 				cleanup(
@@ -47,16 +68,9 @@ export default plugin<{ jsonStorage: Settings }>({
 						const message = row?.type === 1 ? row.message : undefined
 						if (!message?.id) return row
 						try {
-							const all = (jsonStorage.cache as Partial<Settings> | undefined)?.all === true
-							// A role color, but only when the name is actually shown in it
-							const role = message.shouldShowRoleOnName && typeof message.roleColor === 'number' ? message.roleColor : 0
-							// With all names on, DMs and plain names use their normal color (white if unknown)
-							const plain = typeof message.usernameColor === 'number' ? message.usernameColor : -1
-							const color = role || (all ? plain || -1 : 0)
-							if ((sent.get(message.id) ?? 0) !== color) {
-								putNameColor(message.id, color)
-								sent.set(message.id, color)
-							}
+							tell(message.id, putNameColor, message.id, message)
+							const reply = message.referencedMessage?.message
+							if (reply) tell(`reply:${message.id}`, putReplyName, message.id, reply)
 						} catch (error) {
 							plugin.reportError(`Failed to outline a name: ${error}`)
 						}
@@ -67,7 +81,6 @@ export default plugin<{ jsonStorage: Settings }>({
 		)
 	},
 	stop({ plugin }) {
-		askReload = () => {}
 		plugin.requireReload()
 	},
 	SettingsComponent({ api }) {
@@ -75,10 +88,8 @@ export default plugin<{ jsonStorage: Settings }>({
 		const stored = api.jsonStorage.use() as Partial<Settings> | undefined
 		const values = { ...Defaults, ...stored }
 		const [invalid, setInvalid] = useState(false)
-		const set = async (patch: Partial<Settings>) => {
-			await api.jsonStorage.set(patch)
-			sendStyle({ ...values, ...patch })
-		}
+		// Saving sends the new style through the subscription in start
+		const set = (patch: Partial<Settings>) => api.jsonStorage.set(patch)
 
 		return (
 			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }} keyboardShouldPersistTaps="handled">
@@ -88,11 +99,19 @@ export default plugin<{ jsonStorage: Settings }>({
 							label="Outline all names"
 							subLabel="Also names without a color, and in DMs"
 							value={values.all}
-							onValueChange={async (all: boolean) => {
-								await set({ all })
-								// Messages already on screen need a restart to change
-								askReload()
-							}}
+							onValueChange={(all: boolean) => set({ all })}
+						/>
+						<TableSwitchRow
+							label="Keep names on screen"
+							subLabel="Shortens long names so icons, tags and the time fit"
+							value={values.fit}
+							onValueChange={(fit: boolean) => set({ fit })}
+						/>
+						<TableSwitchRow
+							label="Outline outside chat (beta)"
+							subLabel="Member list and profiles, for role colors seen in chat"
+							value={values.outside}
+							onValueChange={(outside: boolean) => set({ outside })}
 						/>
 					</TableRowGroup>
 					<TableRadioGroup title="Thickness" defaultValue={values.width} onChange={(width: Settings['width']) => set({ width })}>
