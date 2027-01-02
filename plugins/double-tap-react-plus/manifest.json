@@ -5,7 +5,7 @@
 	"description": "Customize double-tap reaction emojis globally, per server, per channel, or per DM, with automatic fallback for both Nitro and non-Nitro users.",
 	"author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
 	"icon": "ReactionIcon",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

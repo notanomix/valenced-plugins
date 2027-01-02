@@ -3,6 +3,14 @@ import { Stores } from '@valenced/discord/flux'
 import { React } from '@valenced/react'
 import { ScrollView, View } from 'react-native'
 import {
+	canUseEmojiInChannel,
+	canUseExternalEmojis,
+	getChannel,
+	getFallbackEmoji,
+	hasNitro,
+	resolveConfiguredEmoji,
+} from './patch'
+import {
 	DEFAULT_SETTINGS,
 	FALLBACK_PRESETS,
 	formatEmojiDisplay,
@@ -17,26 +25,33 @@ interface PickerOption {
 	sub?: string
 }
 
-function listJoinedServers(): PickerOption[] {
+type EmojiTargetField = 'global' | 'dm' | 'override'
+
+function listJoinedServers(query: string): PickerOption[] {
 	try {
+		const q = query.trim().toLowerCase()
 		const raw = (Stores as any).GuildStore?.getGuilds?.() ?? {}
 		return Object.values(raw)
 			.filter((g: any) => g?.id && g?.name)
 			.map((g: any) => ({ id: String(g.id), name: String(g.name), sub: String(g.id) }))
+			.filter(g => !q || g.name.toLowerCase().includes(q) || g.id.includes(q))
 			.sort((a, b) => a.name.localeCompare(b.name))
+			.slice(0, 40)
 	} catch {
 		return []
 	}
 }
 
-function listRecentDms(): PickerOption[] {
+function listRecentDms(query: string): PickerOption[] {
 	try {
+		const q = query.trim().toLowerCase()
 		const ids: string[] =
 			(Stores as any).PrivateChannelSortStore?.getPrivateChannelIds?.() ?? []
 		const channelStore = (Stores as any).ChannelStore
 		const userStore = (Stores as any).UserStore
 		const out: PickerOption[] = []
-		for (const id of ids.slice(0, 25)) {
+		for (const id of ids) {
+			if (out.length >= 40) break
 			const ch = channelStore?.getChannel?.(id)
 			if (!ch) continue
 			let label = ch.name ? String(ch.name) : ''
@@ -49,7 +64,9 @@ function listRecentDms(): PickerOption[] {
 					.filter(Boolean)
 					.join(', ')
 			}
-			out.push({ id: String(id), name: label || `DM ${id}`, sub: String(id) })
+			const finalLabel = label || `DM ${id}`
+			if (q && !finalLabel.toLowerCase().includes(q) && !String(id).includes(q)) continue
+			out.push({ id: String(id), name: finalLabel, sub: String(id) })
 		}
 		return out
 	} catch {
@@ -57,25 +74,34 @@ function listRecentDms(): PickerOption[] {
 	}
 }
 
-function listCustomEmojis(guildId?: string): Array<{ label: string; markup: string }> {
+function listCustomEmojis(query: string, guildId?: string): Array<{ label: string; markup: string }> {
 	try {
+		const q = query.trim().toLowerCase().replace(/^:|:$/g, '')
 		const emojiStore = (Stores as any).EmojiStore
 		const list: any[] = guildId
 			? (emojiStore?.getGuildEmoji?.(guildId) ?? [])
-			: (emojiStore?.getGuilds?.()
-					? Object.values(emojiStore.getGuilds()).flatMap((g: any) => g?.emojis ?? [])
-					: [])
-		return list
-			.filter((e: any) => e?.id && e?.name && e?.available !== false)
-			.slice(0, 30)
-			.map((e: any) => ({
+			: emojiStore?.getGuilds?.()
+				? Object.values(emojiStore.getGuilds()).flatMap((g: any) => g?.emojis ?? [])
+				: []
+		const seen = new Set<string>()
+		const out: Array<{ label: string; markup: string }> = []
+		for (const e of list) {
+			if (out.length >= 40) break
+			if (!e?.id || !e?.name || e?.available === false) continue
+			const id = String(e.id)
+			if (seen.has(id)) continue
+			if (q && !String(e.name).toLowerCase().includes(q) && !id.includes(q)) continue
+			seen.add(id)
+			out.push({
 				label: `:${e.name}:${e.animated ? ' (animated)' : ''}`,
 				markup: toEmojiMarkup({
-					id: String(e.id),
+					id,
 					name: String(e.name),
 					animated: Boolean(e.animated),
 				}),
-			}))
+			})
+		}
+		return out
 	} catch {
 		return []
 	}
@@ -115,7 +141,11 @@ function getCurrentTarget(preferChannel: boolean): {
 					.filter(Boolean)
 					.join(', ')
 			}
-			return { id: String(channelId), kind: 'dm', label: label ? `DM: ${label}` : `DM ${channelId}` }
+			return {
+				id: String(channelId),
+				kind: 'dm',
+				label: label ? `DM: ${label}` : `DM ${channelId}`,
+			}
 		}
 	} catch {
 		// ignore
@@ -123,6 +153,30 @@ function getCurrentTarget(preferChannel: boolean): {
 	return null
 }
 
+function describeCurrentChatStatus(settings: Settings): string {
+	try {
+		const channelId = (Stores as any).SelectedChannelStore?.getChannelId?.()
+		if (!channelId) return 'Open any server or DM to preview its active reaction.'
+		const channel = getChannel(channelId)
+		const extAllowed = canUseExternalEmojis(channel)
+		const resolved = resolveConfiguredEmoji(channelId, settings)
+		if (!resolved) {
+			if (!extAllowed && settings.autoFallback) {
+				const fb = getFallbackEmoji(settings)
+				return `Current chat blocks external emojis → Discord default (falls back to ${fb.name} if external).`
+			}
+			return 'Current chat uses your Discord double-tap emoji.'
+		}
+		const usable = canUseEmojiInChannel(resolved.emoji, channel, channelId)
+		if (!usable && settings.autoFallback) {
+			const fb = getFallbackEmoji(settings)
+			return `Current chat (${resolved.source}) → auto-fallback to ${fb.name}.`
+		}
+		return `Current chat (${resolved.source}) → ${formatEmojiDisplay(toEmojiMarkup(resolved.emoji))}.`
+	} catch {
+		return 'Ready.'
+	}
+}
 
 export function SettingsComponent({ api }: { api: any }) {
 	const stored = api.jsonStorage.use() as Partial<Settings> | undefined
@@ -140,6 +194,9 @@ export function SettingsComponent({ api }: { api: any }) {
 	const [targetLabel, setTargetLabel] = React.useState('')
 	const [overrideEmoji, setOverrideEmoji] = React.useState('')
 	const [pickerMode, setPickerMode] = React.useState<'none' | 'servers' | 'dms' | 'emojis'>('none')
+	const [emojiField, setEmojiField] = React.useState<EmojiTargetField>('override')
+	const [searchQuery, setSearchQuery] = React.useState('')
+	const [allServerEmojis, setAllServerEmojis] = React.useState(true)
 	const [statusMsg, setStatusMsg] = React.useState('')
 
 	const {
@@ -159,6 +216,30 @@ export function SettingsComponent({ api }: { api: any }) {
 		api.jsonStorage.set({ ...settings, ...patch })
 	}
 
+	const openEmojiPicker = (field: EmojiTargetField) => {
+		if (pickerMode === 'emojis' && emojiField === field) {
+			setPickerMode('none')
+			return
+		}
+		setEmojiField(field)
+		setSearchQuery('')
+		setPickerMode('emojis')
+	}
+
+	const applyPickedEmoji = (markup: string) => {
+		if (emojiField === 'global') {
+			setGlobalDraft(markup)
+			update({ globalEmoji: markup })
+		} else if (emojiField === 'dm') {
+			setDmDraft(markup)
+			update({ dmDefaultEmoji: markup })
+		} else {
+			setOverrideEmoji(markup)
+		}
+		setPickerMode('none')
+		setSearchQuery('')
+	}
+
 	const saveOverride = () => {
 		const cleanId = targetId.trim()
 		const cleanEmoji = overrideEmoji.trim()
@@ -166,10 +247,12 @@ export function SettingsComponent({ api }: { api: any }) {
 			setStatusMsg('Pick a server/DM or enter an ID first.')
 			return
 		}
-		if (!parseEmojiInput(cleanEmoji)) {
-			setStatusMsg('Enter a valid emoji (e.g. 💙 or <:name:id>).')
+		const parsed = parseEmojiInput(cleanEmoji)
+		if (!parsed) {
+			setStatusMsg('Enter a valid emoji (💙, <:name:id>, or :name:).')
 			return
 		}
+		const normalizedEmoji = toEmojiMarkup(parsed)
 		const fallbackLabel =
 			targetKind === 'server'
 				? `Server ${cleanId}`
@@ -180,7 +263,7 @@ export function SettingsComponent({ api }: { api: any }) {
 			id: cleanId,
 			kind: targetKind,
 			label: targetLabel.trim() || fallbackLabel,
-			emoji: cleanEmoji,
+			emoji: normalizedEmoji,
 		}
 		update({
 			overrides: {
@@ -192,22 +275,35 @@ export function SettingsComponent({ api }: { api: any }) {
 		setTargetLabel('')
 		setOverrideEmoji('')
 		setPickerMode('none')
-		setStatusMsg(`Saved ${entry.label} → ${formatEmojiDisplay(cleanEmoji)}`)
+		setStatusMsg(`Saved ${entry.label} → ${formatEmojiDisplay(normalizedEmoji)}`)
+	}
+
+	const editOverride = (item: TargetOverride) => {
+		setTargetId(item.id)
+		setTargetKind(item.kind)
+		setTargetLabel(item.label)
+		setOverrideEmoji(item.emoji)
+		setStatusMsg(`Editing ${item.label} — change emoji and tap Save Override.`)
 	}
 
 	const removeOverride = (id: string) => {
 		const next = { ...settings.overrides }
 		delete next[id]
 		update({ overrides: next })
+		setStatusMsg('Removed override.')
 	}
 
 	const overrideList = Object.values(settings.overrides)
-	const servers = pickerMode === 'servers' ? listJoinedServers() : []
-	const dms = pickerMode === 'dms' ? listRecentDms() : []
+	const servers = pickerMode === 'servers' ? listJoinedServers(searchQuery) : []
+	const dms = pickerMode === 'dms' ? listRecentDms(searchQuery) : []
+	const scopedGuildId =
+		!allServerEmojis && emojiField === 'override' && targetKind === 'server' && targetId
+			? targetId
+			: undefined
 	const customEmojis =
-		pickerMode === 'emojis'
-			? listCustomEmojis(targetKind === 'server' && targetId ? targetId : undefined)
-			: []
+		pickerMode === 'emojis' ? listCustomEmojis(searchQuery, scopedGuildId) : []
+
+	const nitro = hasNitro()
 
 	return (
 		<ScrollView
@@ -215,16 +311,30 @@ export function SettingsComponent({ api }: { api: any }) {
 			keyboardShouldPersistTaps="handled"
 		>
 			<Stack spacing={20}>
+				<Card>
+					<Stack spacing={6}>
+						<Text variant="heading-sm/semibold" color="text-strong">
+							Status • {nitro ? 'Nitro Account' : 'Standard Account'}
+						</Text>
+						<Text variant="text-sm/normal" color="text-default">
+							{describeCurrentChatStatus(settings)}
+						</Text>
+						<Text variant="text-xs/normal" color="text-muted">
+							Fallback: {getFallbackEmoji(settings).name} • Overrides: {overrideList.length}
+						</Text>
+					</Stack>
+				</Card>
+
 				<TableRowGroup title="General">
 					<TableSwitchRow
 						label="Enable Double Tap React+"
-						subLabel="Works for both Nitro and non-Nitro accounts"
+						subLabel="Works for both Nitro and non-Nitro users"
 						value={settings.enabled}
 						onValueChange={(enabled: boolean) => update({ enabled })}
 					/>
 					<TableSwitchRow
 						label="Auto-fallback when custom emoji is blocked"
-						subLabel="Falls back to a standard emoji if external emojis or Nitro are unavailable"
+						subLabel="Uses your fallback emoji if external emojis or Nitro are unavailable"
 						value={settings.autoFallback}
 						onValueChange={(autoFallback: boolean) => update({ autoFallback })}
 					/>
@@ -268,22 +378,83 @@ export function SettingsComponent({ api }: { api: any }) {
 						<Stack spacing={12}>
 							<TextInput
 								label="Global double-tap emoji (leave blank for Discord's setting)"
-								placeholder="e.g. 💙 or <:transheart:1234567890>"
+								placeholder="e.g. 💙, <:transheart:123>, or :transheart:"
 								value={globalDraft}
 								onChange={(text: string) => {
 									setGlobalDraft(text)
-									update({ globalEmoji: text.trim() })
+									const trimmed = text.trim()
+									if (!trimmed) {
+										update({ globalEmoji: '' })
+										return
+									}
+									const parsed = parseEmojiInput(trimmed)
+									if (parsed) update({ globalEmoji: toEmojiMarkup(parsed) })
 								}}
 							/>
+							<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+								<Button
+									size="sm"
+									variant="secondary"
+									text="Pick Custom for Global"
+									onPress={() => openEmojiPicker('global')}
+								/>
+								{settings.globalEmoji ? (
+									<Button
+										size="sm"
+										variant="secondary"
+										text="Clear Global"
+										onPress={() => {
+											setGlobalDraft('')
+											update({ globalEmoji: '' })
+										}}
+									/>
+								) : null}
+							</View>
+							{globalDraft.trim() ? (
+								<Text variant="text-xs/normal" color="text-muted">
+									Global preview: {formatEmojiDisplay(globalDraft)}
+								</Text>
+							) : null}
+
 							<TextInput
 								label="Default emoji for all DMs"
-								placeholder="e.g. ❤️ or <:name:1234567890>"
+								placeholder="e.g. ❤️, <:name:123>, or :name:"
 								value={dmDraft}
 								onChange={(text: string) => {
 									setDmDraft(text)
-									update({ dmDefaultEmoji: text.trim() })
+									const trimmed = text.trim()
+									if (!trimmed) {
+										update({ dmDefaultEmoji: '' })
+										return
+									}
+									const parsed = parseEmojiInput(trimmed)
+									if (parsed) update({ dmDefaultEmoji: toEmojiMarkup(parsed) })
 								}}
 							/>
+							<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+								<Button
+									size="sm"
+									variant="secondary"
+									text="Pick Custom for DMs"
+									onPress={() => openEmojiPicker('dm')}
+								/>
+								{settings.dmDefaultEmoji ? (
+									<Button
+										size="sm"
+										variant="secondary"
+										text="Clear DM Default"
+										onPress={() => {
+											setDmDraft('')
+											update({ dmDefaultEmoji: '' })
+										}}
+									/>
+								) : null}
+							</View>
+							{dmDraft.trim() ? (
+								<Text variant="text-xs/normal" color="text-muted">
+									DM default preview: {formatEmojiDisplay(dmDraft)}
+								</Text>
+							) : null}
 						</Stack>
 					</View>
 				</TableRowGroup>
@@ -291,7 +462,7 @@ export function SettingsComponent({ api }: { api: any }) {
 				<Card>
 					<Stack spacing={12}>
 						<Text variant="heading-md/semibold" color="text-strong">
-							Add Server, Channel, or DM Override
+							Add or Edit Override
 						</Text>
 
 						<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -333,25 +504,63 @@ export function SettingsComponent({ api }: { api: any }) {
 								size="sm"
 								variant="secondary"
 								text={pickerMode === 'servers' ? 'Hide Servers' : 'Pick Server'}
-								onPress={() => setPickerMode(m => (m === 'servers' ? 'none' : 'servers'))}
+								onPress={() => {
+									setSearchQuery('')
+									setPickerMode(m => (m === 'servers' ? 'none' : 'servers'))
+								}}
 							/>
 							<Button
 								size="sm"
 								variant="secondary"
 								text={pickerMode === 'dms' ? 'Hide DMs' : 'Pick DM'}
-								onPress={() => setPickerMode(m => (m === 'dms' ? 'none' : 'dms'))}
+								onPress={() => {
+									setSearchQuery('')
+									setPickerMode(m => (m === 'dms' ? 'none' : 'dms'))
+								}}
 							/>
 							<Button
 								size="sm"
 								variant="secondary"
-								text={pickerMode === 'emojis' ? 'Hide Emojis' : 'Pick Custom Emoji'}
-								onPress={() => setPickerMode(m => (m === 'emojis' ? 'none' : 'emojis'))}
+								text={
+									pickerMode === 'emojis' && emojiField === 'override'
+										? 'Hide Emojis'
+										: 'Pick Custom Emoji'
+								}
+								onPress={() => openEmojiPicker('override')}
 							/>
 						</View>
 
+						{pickerMode !== 'none' && (
+							<Stack spacing={8}>
+								<TextInput
+									label={
+										pickerMode === 'servers'
+											? 'Search servers'
+											: pickerMode === 'dms'
+												? 'Search DMs'
+												: 'Search custom emojis'
+									}
+									placeholder="Type a name..."
+									value={searchQuery}
+									onChange={setSearchQuery}
+								/>
+								{pickerMode === 'emojis' &&
+									emojiField === 'override' &&
+									targetKind === 'server' &&
+									targetId ? (
+									<Button
+										size="sm"
+										variant="secondary"
+										text={allServerEmojis ? 'Showing: All Servers (tap for This Server)' : 'Showing: This Server (tap for All Servers)'}
+										onPress={() => setAllServerEmojis(v => !v)}
+									/>
+								) : null}
+							</Stack>
+						)}
+
 						{pickerMode === 'servers' && (
 							<TableRadioGroup
-								title="Your Servers"
+								title={`Servers (${servers.length})`}
 								value={targetId}
 								onChange={(id: string) => {
 									const found = servers.find(s => s.id === id)
@@ -360,18 +569,23 @@ export function SettingsComponent({ api }: { api: any }) {
 										setTargetKind('server')
 										setTargetLabel(found.name)
 										setPickerMode('none')
+										setSearchQuery('')
 									}
 								}}
 							>
-								{servers.map(s => (
-									<TableRadioRow key={s.id} label={s.name} subLabel={s.sub} value={s.id} />
-								))}
+								{servers.length === 0 ? (
+									<TableRow label="No matching servers" />
+								) : (
+									servers.map(s => (
+										<TableRadioRow key={s.id} label={s.name} subLabel={s.sub} value={s.id} />
+									))
+								)}
 							</TableRadioGroup>
 						)}
 
 						{pickerMode === 'dms' && (
 							<TableRadioGroup
-								title="Recent DMs"
+								title={`Recent DMs (${dms.length})`}
 								value={targetId}
 								onChange={(id: string) => {
 									const found = dms.find(d => d.id === id)
@@ -380,30 +594,34 @@ export function SettingsComponent({ api }: { api: any }) {
 										setTargetKind('dm')
 										setTargetLabel(`DM: ${found.name}`)
 										setPickerMode('none')
+										setSearchQuery('')
 									}
 								}}
 							>
-								{dms.map(d => (
-									<TableRadioRow key={d.id} label={d.name} subLabel={d.sub} value={d.id} />
-								))}
+								{dms.length === 0 ? (
+									<TableRow label="No matching DMs" />
+								) : (
+									dms.map(d => (
+										<TableRadioRow key={d.id} label={d.name} subLabel={d.sub} value={d.id} />
+									))
+								)}
 							</TableRadioGroup>
 						)}
 
 						{pickerMode === 'emojis' && (
 							<TableRadioGroup
-								title={
-									targetKind === 'server' && targetId
-										? 'Server Custom Emojis'
-										: 'Your Custom Emojis'
+								title={`Custom Emojis (${customEmojis.length})`}
+								value={
+									emojiField === 'global'
+										? globalDraft
+										: emojiField === 'dm'
+											? dmDraft
+											: overrideEmoji
 								}
-								value={overrideEmoji}
-								onChange={(markup: string) => {
-									setOverrideEmoji(markup)
-									setPickerMode('none')
-								}}
+								onChange={applyPickedEmoji}
 							>
 								{customEmojis.length === 0 ? (
-									<TableRow label="No custom emojis found" />
+									<TableRow label="No matching custom emojis" />
 								) : (
 									customEmojis.map(em => (
 										<TableRadioRow
@@ -425,11 +643,17 @@ export function SettingsComponent({ api }: { api: any }) {
 						/>
 
 						<TextInput
-							label="Emoji (Unicode or <:name:id>)"
-							placeholder="e.g. 💙 or <:transheart:1234567890>"
+							label="Emoji (Unicode, <:name:id>, or :name:)"
+							placeholder="e.g. 💙, <:transheart:123>, or :transheart:"
 							value={overrideEmoji}
 							onChange={setOverrideEmoji}
 						/>
+
+						{overrideEmoji.trim() ? (
+							<Text variant="text-xs/normal" color="text-muted">
+								Parsed: {formatEmojiDisplay(overrideEmoji)}
+							</Text>
+						) : null}
 
 						<Button variant="primary" text="Save Override" onPress={saveOverride} />
 
@@ -449,12 +673,30 @@ export function SettingsComponent({ api }: { api: any }) {
 						/>
 					) : (
 						overrideList.map(item => (
-							<TableRow
-								key={item.id}
-								label={item.label}
-								subLabel={`${item.kind} • ${formatEmojiDisplay(item.emoji)} (tap to remove)`}
-								onPress={() => removeOverride(item.id)}
-							/>
+							<View key={item.id} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+								<Stack spacing={6}>
+									<Text variant="text-md/semibold" color="text-strong">
+										{item.label}
+									</Text>
+									<Text variant="text-sm/normal" color="text-muted">
+										{item.kind} • {formatEmojiDisplay(item.emoji)}
+									</Text>
+									<View style={{ flexDirection: 'row', gap: 8 }}>
+										<Button
+											size="sm"
+											variant="secondary"
+											text="Edit"
+											onPress={() => editOverride(item)}
+										/>
+										<Button
+											size="sm"
+											variant="destructive"
+											text="Remove"
+											onPress={() => removeOverride(item.id)}
+										/>
+									</View>
+								</Stack>
+							</View>
 						))
 					)}
 				</TableRowGroup>

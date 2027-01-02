@@ -12,13 +12,13 @@ interface DoubleTapContext {
 	channelId: string
 	messageId: string
 	at: number
-	reactionCalled: boolean
+	handledByDiscord: boolean
 }
 
 let activeDoubleTap: DoubleTapContext | null = null
 let reactionActions: any = null
 
-function getChannel(channelId: string): any {
+export function getChannel(channelId: string): any {
 	try {
 		return (Stores as any).ChannelStore?.getChannel?.(channelId)
 	} catch {
@@ -34,7 +34,15 @@ function getMessage(channelId: string, messageId: string): any {
 	}
 }
 
-function hasNitro(): boolean {
+function isReactableMessage(channelId: string, messageId: string): boolean {
+	const msg = getMessage(channelId, messageId)
+	if (!msg) return true
+	if (msg.state === 'SENDING' || msg.state === 'SEND_FAILED') return false
+	if (msg.blocked || msg.deleted) return false
+	return true
+}
+
+export function hasNitro(): boolean {
 	try {
 		return ((Stores as any).UserStore?.getCurrentUser?.()?.premiumType ?? 0) > 0
 	} catch {
@@ -42,7 +50,7 @@ function hasNitro(): boolean {
 	}
 }
 
-function hasPermission(bit: bigint, channel: any): boolean {
+export function hasPermission(bit: bigint, channel: any): boolean {
 	if (!channel?.guild_id) return true
 	const permStore = (Stores as any).PermissionStore
 	if (typeof permStore?.can !== 'function') return true
@@ -55,6 +63,11 @@ function hasPermission(bit: bigint, channel: any): boolean {
 			return true
 		}
 	}
+}
+
+export function canUseExternalEmojis(channel: any): boolean {
+	if (!channel?.guild_id) return true
+	return hasPermission(USE_EXTERNAL_EMOJIS_BIT, channel)
 }
 
 function getCustomEmojiInfo(emojiId: string): { guildId?: string; animated?: boolean } | undefined {
@@ -84,6 +97,7 @@ function messageAlreadyHasEmoji(
 	messageId: string,
 	emoji: ReactionEmoji | any,
 ): boolean {
+	if (!messageId) return false
 	const msg = getMessage(channelId, messageId)
 	if (!Array.isArray(msg?.reactions)) return false
 	return msg.reactions.some((r: any) => isSameEmoji(r?.emoji, emoji))
@@ -98,21 +112,21 @@ function hasMyReaction(channelId: string, messageId: string, emoji: ReactionEmoj
 }
 
 /**
- * Checks if the current user (Nitro or non-Nitro) can react with `emoji` in `channel`.
+ * Checks if the current user (Nitro or non-Nitro) can add `emoji` in `channel`.
  * - Standard Unicode emoji: always usable.
  * - Already present on the message: usable without USE_EXTERNAL_EMOJIS or Nitro.
  * - Same-server static custom emoji: usable for both Nitro and non-Nitro users.
  * - Animated or external custom emoji: requires Nitro (+ USE_EXTERNAL_EMOJIS in servers).
  */
-function canUseEmojiInChannel(
+export function canUseEmojiInChannel(
 	emoji: ReactionEmoji | any,
 	channel: any,
 	channelId: string,
-	messageId: string,
+	messageId = '',
 ): boolean {
 	if (!emoji?.id) return true
 
-	if (messageAlreadyHasEmoji(channelId, messageId, emoji)) {
+	if (messageId && messageAlreadyHasEmoji(channelId, messageId, emoji)) {
 		return true
 	}
 
@@ -134,7 +148,7 @@ function canUseEmojiInChannel(
 	return true
 }
 
-function getFallbackEmoji(settings: Settings): ReactionEmoji {
+export function getFallbackEmoji(settings: Settings): ReactionEmoji {
 	const parsed = parseEmojiInput(settings.fallbackEmoji)
 	if (!parsed || parsed.id) return { id: null, name: '❤️', animated: false }
 	return parsed
@@ -143,35 +157,46 @@ function getFallbackEmoji(settings: Settings): ReactionEmoji {
 /**
  * Priority order:
  * 1. Exact channel / DM override
- * 2. Server override (when in a guild)
- * 3. Default DM emoji (when in a DM / Group DM)
- * 4. Plugin global emoji (if set)
- * 5. null -> use Discord's built-in double-tap emoji
+ * 2. Parent channel override (when inside a thread or forum post)
+ * 3. Server override (when in a guild)
+ * 4. Default DM emoji (when in a DM / Group DM)
+ * 5. Plugin global emoji (if set)
+ * 6. null -> use Discord's built-in double-tap emoji
  */
-function resolveConfiguredEmoji(channelId: string, settings: Settings): ReactionEmoji | null {
+export function resolveConfiguredEmoji(
+	channelId: string,
+	settings: Settings,
+): { emoji: ReactionEmoji; source: string } | null {
 	const channel = getChannel(channelId)
 	const guildId: string | undefined = channel?.guild_id
+	const parentId: string | undefined = channel?.parent_id
 
 	const direct = settings.overrides[channelId]
 	if (direct?.emoji) {
 		const parsed = parseEmojiInput(direct.emoji)
-		if (parsed) return parsed
+		if (parsed) return { emoji: parsed, source: `${direct.kind} override` }
+	}
+
+	if (parentId && settings.overrides[parentId]?.emoji) {
+		const parent = settings.overrides[parentId]
+		const parsed = parseEmojiInput(parent.emoji)
+		if (parsed) return { emoji: parsed, source: 'parent channel override' }
 	}
 
 	if (guildId) {
 		const server = settings.overrides[guildId]
 		if (server?.emoji) {
 			const parsed = parseEmojiInput(server.emoji)
-			if (parsed) return parsed
+			if (parsed) return { emoji: parsed, source: 'server override' }
 		}
 	} else if (settings.dmDefaultEmoji.trim()) {
 		const dmParsed = parseEmojiInput(settings.dmDefaultEmoji)
-		if (dmParsed) return dmParsed
+		if (dmParsed) return { emoji: dmParsed, source: 'DM default' }
 	}
 
 	if (settings.globalEmoji.trim()) {
 		const globalParsed = parseEmojiInput(settings.globalEmoji)
-		if (globalParsed) return globalParsed
+		if (globalParsed) return { emoji: globalParsed, source: 'global setting' }
 	}
 
 	return null
@@ -184,16 +209,27 @@ function toggleReaction(
 	settings: Settings,
 ) {
 	if (!reactionActions || typeof reactionActions.addReaction !== 'function') return
+	if (!isReactableMessage(channelId, messageId)) return
 	const channel = getChannel(channelId)
 	if (channel?.guild_id && !hasPermission(ADD_REACTIONS_BIT, channel)) return
+
+	// Always allow removing your own existing reaction with the original emoji first
+	if (
+		hasMyReaction(channelId, messageId, emoji) &&
+		typeof reactionActions.removeReaction === 'function'
+	) {
+		return reactionActions.removeReaction(channelId, messageId, emoji, 'Message Double Tap')
+	}
 
 	let target = emoji
 	if (settings.autoFallback && !canUseEmojiInChannel(target, channel, channelId, messageId)) {
 		target = getFallbackEmoji(settings)
 	}
 
-	const already = hasMyReaction(channelId, messageId, target)
-	if (already && typeof reactionActions.removeReaction === 'function') {
+	if (
+		hasMyReaction(channelId, messageId, target) &&
+		typeof reactionActions.removeReaction === 'function'
+	) {
 		return reactionActions.removeReaction(channelId, messageId, target, 'Message Double Tap')
 	}
 
@@ -240,7 +276,7 @@ export function patchDoubleTapReact(
 				cleanup(
 					instead(actions, 'removeReaction', function (this: any, args: any[], original: any) {
 						if (activeDoubleTap && args[1] === activeDoubleTap.messageId) {
-							activeDoubleTap.reactionCalled = true
+							activeDoubleTap.handledByDiscord = true
 						}
 						return original.apply(this, args)
 					}),
@@ -253,7 +289,7 @@ export function patchDoubleTapReact(
 					const [channelId, messageId, emoji, location, options] = args
 
 					if (activeDoubleTap && messageId === activeDoubleTap.messageId) {
-						activeDoubleTap.reactionCalled = true
+						activeDoubleTap.handledByDiscord = true
 					}
 
 					if (!settings.enabled || !isDoubleTapAddReaction(channelId, messageId, location)) {
@@ -263,8 +299,8 @@ export function patchDoubleTapReact(
 					const channel = getChannel(channelId)
 					let chosen: any = emoji
 
-					const configured = resolveConfiguredEmoji(channelId, settings)
-					if (configured) chosen = configured
+					const resolved = resolveConfiguredEmoji(channelId, settings)
+					if (resolved) chosen = resolved.emoji
 
 					if (
 						settings.autoFallback &&
@@ -302,8 +338,7 @@ export function patchDoubleTapReact(
 		}),
 	)
 
-	// 2. Intercept MessagesHandlers.handleDoubleTapMessage so per-server/channel/DM/global overrides
-	//    work for both Nitro & non-Nitro users, and catch silent Discord blocks on external emojis
+	// 2. Intercept MessagesHandlers.handleDoubleTapMessage
 	cleanup(
 		getModules(
 			withProps<{ MessagesHandlers: new (...args: never[]) => any }>('MessagesHandlers'),
@@ -311,6 +346,17 @@ export function patchDoubleTapReact(
 				cleanup(
 					after(mod, 'MessagesHandlers', (handlers: any) => {
 						if (typeof handlers?.handleDoubleTapMessage !== 'function') return handlers
+
+						for (const method of ['handleInitiateReply', 'handleInitiateEdit'] as const) {
+							if (typeof handlers[method] === 'function') {
+								cleanup(
+									instead(handlers, method, function (this: any, args: any[], original: any) {
+										if (activeDoubleTap) activeDoubleTap.handledByDiscord = true
+										return original.apply(this, args)
+									}),
+								)
+							}
+						}
 
 						cleanup(
 							instead(
@@ -332,16 +378,16 @@ export function patchDoubleTapReact(
 										return original.apply(this, args)
 									}
 
-									const configured = resolveConfiguredEmoji(channelId, settings)
-									if (configured && reactionActions) {
-										return toggleReaction(channelId, messageId, configured, settings)
+									const resolved = resolveConfiguredEmoji(channelId, settings)
+									if (resolved && reactionActions) {
+										return toggleReaction(channelId, messageId, resolved.emoji, settings)
 									}
 
 									const ctx: DoubleTapContext = {
 										channelId,
 										messageId,
 										at: Date.now(),
-										reactionCalled: false,
+										handledByDiscord: false,
 									}
 									activeDoubleTap = ctx
 
@@ -351,24 +397,26 @@ export function patchDoubleTapReact(
 									} finally {
 										setTimeout(() => {
 											if (activeDoubleTap === ctx) {
-												const skipped = !ctx.reactionCalled
+												const skipped = !ctx.handledByDiscord
 												activeDoubleTap = null
-												if (skipped && settings.autoFallback && reactionActions) {
+												if (
+													skipped &&
+													settings.autoFallback &&
+													reactionActions &&
+													isReactableMessage(channelId, messageId)
+												) {
 													const channel = getChannel(channelId)
-													const blockedByPerms =
-														Boolean(channel?.guild_id) &&
-														!hasPermission(USE_EXTERNAL_EMOJIS_BIT, channel)
-													const blockedByNoNitro = !hasNitro()
 													if (
-														(blockedByPerms || blockedByNoNitro) &&
-														hasPermission(ADD_REACTIONS_BIT, channel)
+														channel?.guild_id &&
+														hasPermission(ADD_REACTIONS_BIT, channel) &&
+														!hasPermission(USE_EXTERNAL_EMOJIS_BIT, channel)
 													) {
 														const fb = getFallbackEmoji(settings)
 														toggleReaction(channelId, messageId, fb, settings)
 													}
 												}
 											}
-										}, 80)
+										}, 250)
 									}
 									return ret
 								},

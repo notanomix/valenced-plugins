@@ -1,3 +1,5 @@
+import { Stores } from '@valenced/discord/flux'
+
 export interface ReactionEmoji {
 	id: string | null
 	name: string
@@ -31,8 +33,37 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const FALLBACK_PRESETS = ['❤️', '💙', '👍', '🔥', '✨', '😂'] as const
 
+export function findCustomEmojiByName(name: string): ReactionEmoji | null {
+	const needle = name.trim().replace(/^:|:$/g, '').toLowerCase()
+	if (!needle) return null
+	try {
+		const emojiStore = (Stores as any).EmojiStore
+		const guilds = emojiStore?.getGuilds?.()
+		if (!guilds || typeof guilds !== 'object') return null
+		for (const g of Object.values(guilds) as any[]) {
+			const list: any[] = g?.emojis ?? []
+			for (const e of list) {
+				if (e?.id && e?.name && e?.available !== false && String(e.name).toLowerCase() === needle) {
+					return {
+						id: String(e.id),
+						name: String(e.name),
+						animated: Boolean(e.animated),
+					}
+				}
+			}
+		}
+	} catch {
+		// ignore
+	}
+	return null
+}
+
 /**
- * Parses a Unicode emoji ("💙") or Discord custom emoji ("<:name:123>", "<a:name:123>", "name:123").
+ * Parses:
+ * - Unicode emoji ("💙")
+ * - Full Discord markup ("<:name:123>", "<a:name:123>")
+ * - Short markup ("name:123", "a:name:123")
+ * - Custom emoji shortcode (":name:") resolved from EmojiStore
  */
 export function parseEmojiInput(raw: string): ReactionEmoji | null {
 	const text = raw.trim()
@@ -54,6 +85,13 @@ export function parseEmojiInput(raw: string): ReactionEmoji | null {
 			name: shortMatch[2],
 			animated: Boolean(shortMatch[1]),
 		}
+	}
+
+	const shortcodeMatch = text.match(/^:([a-zA-Z0-9_~]+):$/)
+	if (shortcodeMatch) {
+		const resolved = findCustomEmojiByName(shortcodeMatch[1])
+		if (resolved) return resolved
+		return null
 	}
 
 	return {
