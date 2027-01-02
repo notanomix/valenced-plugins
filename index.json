@@ -83,7 +83,7 @@
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "ReactionIcon",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -116,6 +116,19 @@
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.double-tap-react-plus@1.0.2.zip",
           "sha256": "b81b25ac41853c0a34cb3fcbce472f7d858d44518cc777963448ea5675daedf7",
           "size": 7695,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.3": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.double-tap-react-plus@1.0.3.zip",
+          "sha256": "271758dba87665f63f61af1aef2603668fdf3cf5968658bdcc5b8359388008b6",
+          "size": 7840,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
