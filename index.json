@@ -433,13 +433,26 @@
       "author": "Not Anomix <1385124172757467166> (https://github.com/notanomix \"GitHub\")",
       "icon": "EyeSlashIcon",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.spoiler-channel-creation@1.0.0.zip",
           "sha256": "8c23ff1176c1250602f7846ccd933620d8f6ce5336ab87419a0d8c40179c2629",
           "size": 4668,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://notanomix.github.io/valenced-plugins/pool/notanomix.spoiler-channel-creation@1.0.1.zip",
+          "sha256": "8052e821f9e5e8639969f3e014252cee49b5312ec43e5631b4bf064aa2d9ffc0",
+          "size": 5133,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
